@@ -45,7 +45,7 @@ These agents work together to provide **context-aware, personalized, and intelli
 * **Frontend:** React.js + Vite
 * **Styling:** Tailwind CSS
 * **Backend:** FastAPI (Python)
-* **Database:** In-memory (PostgreSQL planned for Week 5)
+* **Database:** PostgreSQL (Supabase) with SQLAlchemy ORM
 * **Authentication:** JWT-based authentication (python-jose + passlib/bcrypt)
 * **Charts:** Recharts
 * **Icons:** Lucide React
@@ -94,14 +94,18 @@ SmartTrip-Planner/
 │           └── Showcase.jsx          # Component showcase
 │
 ├── backend/                          # FastAPI backend (Python)
-│   ├── server.py                     # Main app — CORS, routes, exception handlers
-│   ├── config.py                     # Environment config loader
+│   ├── server.py                     # Main app — CORS, routes, DB startup
+│   ├── config.py                     # Environment config loader (incl. DATABASE_URL)
 │   ├── requirements.txt              # Python dependencies
 │   ├── .env                          # Environment variables (gitignored)
 │   ├── .env.example                  # Template for env vars
+│   ├── database/                     # Database layer (NEW — Week 5)
+│   │   ├── __init__.py
+│   │   ├── connection.py             # SQLAlchemy engine, session, get_db dependency
+│   │   └── models.py                 # ORM models (UserDB, TripDB, ActivityLogDB)
 │   ├── auth/
 │   │   ├── __init__.py
-│   │   └── utils.py                  # JWT token + bcrypt password hashing
+│   │   └── utils.py                  # JWT token + bcrypt + DB user lookup
 │   ├── models/
 │   │   ├── __init__.py
 │   │   ├── user.py                   # User Pydantic schemas
@@ -109,12 +113,12 @@ SmartTrip-Planner/
 │   │   └── stats.py                  # Dashboard stats schemas
 │   ├── data/
 │   │   ├── __init__.py
-│   │   └── store.py                  # In-memory data store + seed data
+│   │   └── store.py                  # Database seeding (creates tables + seed data)
 │   └── routes/
 │       ├── __init__.py
-│       ├── auth_routes.py            # /api/auth/* endpoints
-│       ├── trip_routes.py            # /api/trips/* endpoints
-│       └── dashboard_routes.py       # /api/dashboard/* endpoints
+│       ├── auth_routes.py            # /api/auth/* endpoints (PostgreSQL)
+│       ├── trip_routes.py            # /api/trips/* endpoints (PostgreSQL)
+│       └── dashboard_routes.py       # /api/dashboard/* endpoints (PostgreSQL)
 │
 ├── database/                         # Database scripts
 │   └── schema.sql
@@ -157,9 +161,10 @@ pip install -r requirements.txt
 
 # Copy environment template and configure
 cp .env.example .env
-# Edit .env with your preferred SECRET_KEY
+# Edit .env with your Supabase database credentials:
+#   DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
 
-# Start the backend server
+# Start the backend server (auto-creates tables + seeds data)
 uvicorn server:app --reload --port 8000
 ```
 
@@ -248,9 +253,31 @@ The goal of this project is to simplify travel planning by providing intelligent
 ## 📌 Future Enhancements
 
 * Integration with real-time APIs (weather, maps, travel data)
-* PostgreSQL database with Supabase (Week 5)
 * Multi-agent AI coordination with OpenAI
 * User profile-based personalization
 * Interactive UI for itinerary editing and sharing
+* Database migrations with Alembic
+
+---
+
+## 🗄️ Database Schema (Week 5)
+
+The application uses **PostgreSQL (Supabase)** with **SQLAlchemy ORM**.
+
+### Tables
+
+| Table | Description | Key Columns |
+|-------|-------------|-------------|
+| `users` | Registered user accounts | id, name, email, hashed_password, created_at |
+| `trips` | User travel plans | id, destination, duration, budget, eco_score, status, user_id (FK) |
+| `activity_logs` | Monthly dashboard activity data | id, month, trips, eco, user_id (FK) |
+
+### Relationships
+```
+User (1) ──→ (Many) Trip
+User (1) ──→ (Many) ActivityLog
+```
+
+All data persists across server restarts. Seed data is automatically inserted on first startup.
 
 ---

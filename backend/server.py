@@ -2,7 +2,7 @@
 SmartTrip Planner — FastAPI Backend Server
 
 Main application entry point. Configures CORS, registers route modules,
-and provides global exception handlers.
+initializes PostgreSQL (Supabase) on startup, and provides global exception handlers.
 
 Run with:
     uvicorn server:app --reload --port 8000
@@ -15,17 +15,42 @@ from fastapi.exceptions import RequestValidationError
 
 from config import FRONTEND_ORIGIN
 from routes import auth_routes, trip_routes, dashboard_routes
+from database.connection import SessionLocal
+from data.store import create_tables, seed_database
 
 
 # ── App Initialization ────────────────────────────────────────────────────────
 
 app = FastAPI(
     title="SmartTrip Planner API",
-    description="Backend API for the SmartTrip Planner — an AI-powered sustainable travel planning platform.",
-    version="1.0.0",
+    description=(
+        "Backend API for the SmartTrip Planner — an AI-powered sustainable travel planning platform. "
+        "Powered by FastAPI + PostgreSQL (Supabase)."
+    ),
+    version="2.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )
+
+
+# ── Startup Event — Database Init ─────────────────────────────────────────────
+
+@app.on_event("startup")
+def startup_event():
+    """
+    Runs once when the server starts.
+    Creates all PostgreSQL tables and seeds default data if empty.
+    """
+    print("[*] Starting SmartTrip Planner API v2.0.0 ...")
+    print("[*] Connecting to PostgreSQL (Supabase) ...")
+    create_tables()
+    print("[OK] Tables ready.")
+    db = SessionLocal()
+    try:
+        seed_database(db)
+    finally:
+        db.close()
+    print("[OK] SmartTrip Planner API is live!")
 
 
 # ── CORS Middleware ───────────────────────────────────────────────────────────
@@ -99,7 +124,8 @@ def health_check():
     return {
         "status": "healthy",
         "service": "SmartTrip Planner API",
-        "version": "1.0.0",
+        "version": "2.0.0",
+        "database": "PostgreSQL (Supabase)",
     }
 
 

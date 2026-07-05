@@ -10,8 +10,10 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+from sqlalchemy.orm import Session
 
 from config import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
+from database.connection import get_db
 
 # ── Password Hashing ─────────────────────────────────────────────────────────
 
@@ -52,13 +54,16 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db),
+) -> dict:
     """
     FastAPI dependency that extracts and validates the current user
     from the JWT token in the Authorization header.
 
     Returns:
-        The user dict from the in-memory store.
+        The user dict from PostgreSQL.
 
     Raises:
         HTTPException 401: If the token is missing, invalid, or expired.
@@ -78,10 +83,10 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     except JWTError:
         raise credentials_exception
 
-    # Find user in the in-memory store
-    from data.store import users_db
-    user = next((u for u in users_db if u["email"] == email), None)
+    # Query user from PostgreSQL
+    from database.models import UserDB
+    user = db.query(UserDB).filter(UserDB.email == email).first()
     if user is None:
         raise credentials_exception
 
-    return user
+    return user.to_dict()

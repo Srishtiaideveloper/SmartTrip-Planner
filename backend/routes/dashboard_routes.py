@@ -1,12 +1,15 @@
 """
 Dashboard routes — aggregated statistics and analytics data.
+All data computed from PostgreSQL via SQLAlchemy.
 """
 
 from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 
-from models.stats import DashboardStats, DashboardActivity, StatItem
+from models.stats import DashboardStats, DashboardActivity, StatItem, ActivityDataPoint, SustainabilityItem
 from auth.utils import get_current_user
-from data.store import trips_db, activity_data, sustainability_breakdown
+from database.connection import get_db
+from database.models import TripDB, ActivityLogDB
 
 router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
 
@@ -21,22 +24,25 @@ router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
         200: {"description": "Dashboard stats returned"},
     },
 )
-def get_dashboard_stats(current_user: dict = Depends(get_current_user)):
+def get_dashboard_stats(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     """
     Return aggregated dashboard statistics for the authenticated user.
-    Computes totals from the user's trip data.
+    Computes totals from the user's trips stored in PostgreSQL.
     """
-    user_trips = [t for t in trips_db if t["user_id"] == current_user["id"]]
+    user_trips = db.query(TripDB).filter(TripDB.user_id == current_user["id"]).all()
 
     total_trips = len(user_trips)
-    unique_destinations = len(set(t["destination"] for t in user_trips))
+    unique_destinations = len(set(t.destination for t in user_trips))
     avg_eco = (
-        round(sum(t["eco_score"] for t in user_trips) / total_trips)
+        round(sum(t.eco_score for t in user_trips) / total_trips)
         if total_trips > 0
         else 0
     )
-    # Simulated CO2 saved: ~0.1 tonnes per trip * eco_score multiplier
-    co2_saved = round(sum(t["eco_score"] * 0.025 for t in user_trips), 1)
+    # Simulated CO2 saved: eco_score × 0.025 tonnes per trip
+    co2_saved = round(sum(t.eco_score * 0.025 for t in user_trips), 1)
 
     stats_cards = [
         StatItem(
@@ -84,12 +90,33 @@ def get_dashboard_stats(current_user: dict = Depends(get_current_user)):
         200: {"description": "Activity and sustainability data returned"},
     },
 )
-def get_dashboard_activity(current_user: dict = Depends(get_current_user)):
+def get_dashboard_activity(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     """
     Return monthly trip activity data and sustainability breakdown
     for the dashboard charts.
+    Activity data is fetched from the activity_logs table in PostgreSQL.
     """
+    # Fetch activity logs for this user from PostgreSQL
+    logs = (
+        db.query(ActivityLogDB)
+        .filter(ActivityLogDB.user_id == current_user["id"])
+        .all()
+    )
+
+    activity = [ActivityDataPoint(**log.to_dict()) for log in logs]
+
+    # Sustainability breakdown (static ratios, representative of eco travel)
+    sustainability = [
+        SustainabilityItem(name="Transport",      value=35, color="#22c55e"),
+        SustainabilityItem(name="Accommodation",  value=25, color="#3b82f6"),
+        SustainabilityItem(name="Activities",     value=20, color="#a855f7"),
+        SustainabilityItem(name="Food",           value=20, color="#f59e0b"),
+    ]
+
     return DashboardActivity(
-        activity=activity_data,
-        sustainability=sustainability_breakdown,
+        activity=activity,
+        sustainability=sustainability,
     )
