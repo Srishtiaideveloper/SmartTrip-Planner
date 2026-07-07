@@ -40,7 +40,6 @@ import {
   Waves,
   Mountain,
   Trash2,
-  Star,
   IndianRupee,
 } from 'lucide-react';
 import {
