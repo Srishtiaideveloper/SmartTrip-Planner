@@ -136,6 +136,8 @@ def create_trip(
         tags=trip_data.tags,
         activities=trip_data.activities,
         image=trip_data.image,
+        state=trip_data.state,
+        rating=trip_data.rating,
         user_id=current_user["id"],
     )
     db.add(new_trip)

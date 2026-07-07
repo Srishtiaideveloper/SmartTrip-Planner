@@ -5,9 +5,9 @@ import { useTheme } from '../context/ThemeContext';
 
 const navLinks = [
   { name: 'Home', path: '/' },
+  { name: 'Destinations', path: '/destinations' },
   { name: 'About', path: '/about' },
   { name: 'Dashboard', path: '/dashboard' },
-  { name: 'Showcase', path: '/showcase' },
 ];
 
 function Navbar() {

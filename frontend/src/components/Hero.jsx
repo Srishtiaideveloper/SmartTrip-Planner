@@ -1,5 +1,15 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Play, MapPin, Shield, Leaf } from 'lucide-react';
+import { ArrowRight, Play, MapPin, Shield, Leaf, Mountain, Palmtree, Compass } from 'lucide-react';
+
+/* ─── Floating Destination Badges ─── */
+const destinations = [
+  { name: 'Manali', emoji: '🏔️', delay: '' },
+  { name: 'Goa', emoji: '🏖️', delay: 'animate-delay-200' },
+  { name: 'Kerala', emoji: '🌴', delay: 'animate-delay-500' },
+  { name: 'Jaipur', emoji: '🏰', delay: 'animate-delay-300' },
+  { name: 'Ladakh', emoji: '🏔️', delay: 'animate-delay-700' },
+  { name: 'Varanasi', emoji: '🛕', delay: 'animate-delay-400' },
+];
 
 function Hero() {
   return (
@@ -12,21 +22,44 @@ function Hero() {
       <div className="absolute top-20 left-10 w-72 h-72 bg-emerald-500/10 rounded-full blur-[100px] animate-float" />
       <div className="absolute bottom-20 right-10 w-96 h-96 bg-teal-500/8 rounded-full blur-[120px] animate-float animate-delay-300" />
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-cyan-500/5 rounded-full blur-[150px] animate-pulse-slow" />
+      {/* Extra warm orb for India theme */}
+      <div className="absolute top-40 right-20 w-64 h-64 bg-amber-500/8 rounded-full blur-[100px] animate-float animate-delay-500" />
 
-      {/* Decorative Elements */}
-      <div className="absolute top-32 right-[15%] hidden lg:block">
-        <div className="w-20 h-20 rounded-2xl glass rotate-12 animate-float flex items-center justify-center">
-          <MapPin className="w-8 h-8 text-emerald-400" />
+      {/* Floating Destination Badges */}
+      <div className="absolute top-28 right-[12%] hidden lg:block">
+        <div className="w-auto px-4 py-2 rounded-2xl glass rotate-6 animate-float flex items-center gap-2">
+          <span className="text-xl">🏔️</span>
+          <span className="text-sm font-semibold text-emerald-400">Manali</span>
         </div>
       </div>
-      <div className="absolute bottom-32 left-[12%] hidden lg:block">
-        <div className="w-16 h-16 rounded-2xl glass -rotate-12 animate-float animate-delay-500 flex items-center justify-center">
-          <Leaf className="w-7 h-7 text-teal-400" />
+      <div className="absolute bottom-36 left-[10%] hidden lg:block">
+        <div className="w-auto px-4 py-2 rounded-2xl glass -rotate-6 animate-float animate-delay-500 flex items-center gap-2">
+          <span className="text-xl">🌴</span>
+          <span className="text-sm font-semibold text-teal-400">Kerala</span>
         </div>
       </div>
-      <div className="absolute top-[45%] right-[8%] hidden lg:block">
-        <div className="w-14 h-14 rounded-xl glass rotate-6 animate-float animate-delay-700 flex items-center justify-center">
-          <Shield className="w-6 h-6 text-cyan-400" />
+      <div className="absolute top-[42%] right-[6%] hidden lg:block">
+        <div className="w-auto px-4 py-2 rounded-2xl glass rotate-3 animate-float animate-delay-700 flex items-center gap-2">
+          <span className="text-xl">🏖️</span>
+          <span className="text-sm font-semibold text-cyan-400">Goa</span>
+        </div>
+      </div>
+      <div className="absolute top-[55%] left-[8%] hidden lg:block">
+        <div className="w-auto px-4 py-2 rounded-2xl glass -rotate-3 animate-float animate-delay-300 flex items-center gap-2">
+          <span className="text-xl">🏰</span>
+          <span className="text-sm font-semibold text-amber-400">Jaipur</span>
+        </div>
+      </div>
+      <div className="absolute top-24 left-[30%] hidden lg:block">
+        <div className="w-auto px-3 py-1.5 rounded-xl glass rotate-12 animate-float animate-delay-200 flex items-center gap-1.5">
+          <span className="text-lg">🛕</span>
+          <span className="text-xs font-semibold text-orange-400">Varanasi</span>
+        </div>
+      </div>
+      <div className="absolute bottom-28 right-[25%] hidden lg:block">
+        <div className="w-auto px-3 py-1.5 rounded-xl glass -rotate-12 animate-float animate-delay-400 flex items-center gap-1.5">
+          <span className="text-lg">🏔️</span>
+          <span className="text-xs font-semibold text-blue-400">Ladakh</span>
         </div>
       </div>
 
@@ -37,21 +70,21 @@ function Hero() {
           <div className="animate-fade-in-down inline-flex items-center gap-2 px-4 py-2 rounded-full glass border-emerald-500/20 mb-8">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-xs sm:text-sm font-medium text-slate-300">
-              AI-Powered Sustainable Travel Planning
+              🇮🇳 AI-Powered India Travel Planning
             </span>
           </div>
 
           {/* Headline */}
           <h1 className="animate-fade-in-up text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1] mb-6">
-            Plan Smarter.{' '}
-            <span className="gradient-text">Travel Greener.</span>{' '}
-            <span className="text-slate-300">Explore Further.</span>
+            Explore{' '}
+            <span className="gradient-text">Incredible India.</span>{' '}
+            <span className="text-slate-300">Travel Sustainably.</span>
           </h1>
 
           {/* Sub-headline */}
           <p className="animate-fade-in-up animate-delay-200 text-base sm:text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed text-balance">
-            Our multi-agent AI system crafts personalized itineraries that balance your preferences 
-            with eco-friendly choices — making every trip meaningful and sustainable.
+            Plan eco-friendly trips across India — from the Himalayas to Kerala backwaters. 
+            Our AI creates personalized itineraries that balance adventure with sustainability.
           </p>
 
           {/* CTA Buttons */}
@@ -64,19 +97,19 @@ function Hero() {
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
             </Link>
             <Link
-              to="/about"
+              to="/destinations"
               className="group btn-secondary flex items-center gap-2 text-base px-8 py-4"
             >
-              <Play className="w-4 h-4" />
-              See How It Works
+              <Compass className="w-4 h-4" />
+              Explore Destinations
             </Link>
           </div>
 
           {/* Stats Bar */}
           <div className="animate-fade-in-up animate-delay-500 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 max-w-3xl mx-auto">
             {[
-              { value: '50K+', label: 'Trips Planned' },
-              { value: '120+', label: 'Destinations' },
+              { value: '29', label: 'Indian States' },
+              { value: '500+', label: 'Destinations' },
               { value: '98%', label: 'Satisfaction' },
               { value: '2.4K', label: 'Tons CO₂ Saved' },
             ].map((stat, i) => (

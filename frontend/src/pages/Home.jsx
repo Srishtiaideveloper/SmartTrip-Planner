@@ -258,6 +258,59 @@ function Home() {
         </div>
       </section>
 
+      {/* Popular Indian Destinations Section */}
+      <section className="section-padding relative">
+        <div className="container-custom relative z-10">
+          <div className="text-center mb-12 sm:mb-16">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass border-emerald-500/20 mb-5">
+              <span className="text-lg">🇮🇳</span>
+              <span className="text-xs sm:text-sm font-medium text-slate-300">Popular in India</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">
+              Trending <span className="gradient-text">Destinations</span>
+            </h2>
+            <p className="text-base sm:text-lg text-slate-400 max-w-2xl mx-auto">
+              Explore the most loved travel destinations across India
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {[
+              { name: 'Manali', state: 'Himachal Pradesh', emoji: '🏔️', eco: 92, gradient: 'from-blue-500 to-cyan-500' },
+              { name: 'Goa', state: 'Goa', emoji: '🏖️', eco: 85, gradient: 'from-amber-500 to-orange-500' },
+              { name: 'Kerala', state: 'Kerala', emoji: '🌴', eco: 96, gradient: 'from-emerald-500 to-teal-500' },
+              { name: 'Jaipur', state: 'Rajasthan', emoji: '🏰', eco: 90, gradient: 'from-pink-500 to-rose-500' },
+            ].map((dest, i) => (
+              <Link
+                key={i}
+                to="/destinations"
+                className="group glass-card p-6 hover:bg-white/[0.08] transition-all duration-500 text-center"
+              >
+                <div className={`w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br ${dest.gradient} flex items-center justify-center text-3xl group-hover:scale-110 transition-transform duration-500 shadow-lg`}>
+                  {dest.emoji}
+                </div>
+                <h3 className="text-lg font-bold text-white mb-1">{dest.name}</h3>
+                <p className="text-xs text-slate-400 mb-3">{dest.state}</p>
+                <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold">
+                  <Leaf className="w-3 h-3" />
+                  Eco Score: {dest.eco}
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          <div className="text-center mt-8">
+            <Link
+              to="/destinations"
+              className="inline-flex items-center gap-2 text-emerald-400 hover:text-emerald-300 font-medium transition-colors"
+            >
+              View all 12+ destinations
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* CTA Section */}
       <section className="section-padding relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-emerald-950/20 to-transparent" />
@@ -268,11 +321,11 @@ function Home() {
             
             <div className="relative z-10">
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">
-                Ready to Plan Your Next{' '}
-                <span className="gradient-text">Adventure?</span>
+                Ready to Explore{' '}
+                <span className="gradient-text">Incredible India?</span>
               </h2>
               <p className="text-base sm:text-lg text-slate-400 max-w-xl mx-auto mb-8">
-                Join thousands of travelers who plan smarter and travel greener with SmartTrip Planner.
+                Plan your next sustainable trip across India — from the Himalayas to the beaches of Goa.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                 <Link

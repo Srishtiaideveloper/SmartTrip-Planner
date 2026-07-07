@@ -40,6 +40,8 @@ import {
   Waves,
   Mountain,
   Trash2,
+  Star,
+  IndianRupee,
 } from 'lucide-react';
 import {
   LineChart,
@@ -58,14 +60,23 @@ import {
   Cell,
 } from 'recharts';
 
-/* ─── Icon Map (since backend can't send React components) ─── */
+/* ─── Icon Map (Indian destinations) ─── */
 const iconMap = {
   '🏖️': Waves,
   '🏔️': Mountain,
-  '⛩️': TreePine,
+  '🏰': Star,
+  '🌴': TreePine,
+  '🛕': Sparkles,
   '🌿': Leaf,
-  '🗼': Plane,
+  '🏝️': Waves,
+  '🧘': Leaf,
+  '🍵': TreePine,
+  '🏛️': Globe,
   '🌍': Globe,
+  '🐅': Zap,
+  '🌾': Leaf,
+  '🌉': Globe,
+  '🌆': Globe,
 };
 
 /* ─── Stat Icon Map ─── */
@@ -565,6 +576,11 @@ function Dashboard() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2">
                               <h4 className={`text-sm font-semibold truncate ${tc.heading}`}>{trip.destination}</h4>
+                              {trip.state && (
+                                <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${isDark ? 'bg-amber-500/10 text-amber-400' : 'bg-amber-50 text-amber-600'}`}>
+                                  {trip.state}
+                                </span>
+                              )}
                               <div className="flex gap-1.5 hidden sm:flex">
                                 {trip.tags.map((tag, i) => (
                                   <span key={i} className={`px-2 py-0.5 text-[10px] font-medium rounded-full ${isDark ? 'bg-white/5 text-slate-400' : 'bg-slate-100 text-slate-500'}`}>
@@ -582,6 +598,15 @@ function Dashboard() {
                               <span className={`text-xs ${tc.subtext}`}>{trip.budget}</span>
                               <span className={`text-xs ${tc.muted}`}>•</span>
                               <span className={`text-xs ${tc.muted}`}>{trip.date}</span>
+                              {trip.rating > 0 && (
+                                <>
+                                  <span className={`text-xs ${tc.muted}`}>•</span>
+                                  <span className="flex items-center gap-0.5 text-xs text-amber-500">
+                                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                    {trip.rating}/5
+                                  </span>
+                                </>
+                              )}
                             </div>
                           </div>
 
