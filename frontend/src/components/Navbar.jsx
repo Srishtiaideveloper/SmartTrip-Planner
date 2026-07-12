@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Globe, Sparkles, Sun, Moon } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, X, Globe, Sparkles, Sun, Moon, LogOut, User } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 const navLinks = [
   { name: 'Home', path: '/' },
@@ -14,7 +15,9 @@ function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const { theme, toggleTheme, isDark } = useTheme();
+  const { user, isAuthenticated, logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -26,6 +29,16 @@ function Navbar() {
   useEffect(() => {
     setIsOpen(false);
   }, [location.pathname]);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  // Get user initials for avatar
+  const userInitials = user?.name
+    ? user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+    : '?';
 
   return (
     <nav
@@ -101,21 +114,52 @@ function Navbar() {
               )}
             </button>
 
-            <Link
-              to="/login"
-              className={`px-4 py-2 text-sm font-medium transition-colors duration-300 ${
-                isDark ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/login"
-              className="group flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-xl text-sm font-semibold text-white hover:from-emerald-400 hover:to-teal-400 transition-all duration-300 hover:shadow-lg hover:shadow-emerald-500/25 active:scale-[0.97]"
-            >
-              <Sparkles className="w-4 h-4 group-hover:rotate-12 transition-transform duration-300" />
-              Get Started
-            </Link>
+            {isAuthenticated ? (
+              /* Logged In State */
+              <div className="flex items-center gap-3">
+                <Link
+                  to="/dashboard"
+                  className="flex items-center gap-2.5 group"
+                >
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-xs font-bold text-white shadow-md shadow-emerald-500/20">
+                    {userInitials}
+                  </div>
+                  <span className={`text-sm font-medium ${isDark ? 'text-slate-300 group-hover:text-white' : 'text-slate-600 group-hover:text-slate-900'} transition-colors`}>
+                    {user?.name?.split(' ')[0] || 'User'}
+                  </span>
+                </Link>
+                <button
+                  onClick={handleLogout}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-300 ${
+                    isDark
+                      ? 'text-slate-400 hover:text-red-400 hover:bg-red-500/10'
+                      : 'text-slate-500 hover:text-red-500 hover:bg-red-50'
+                  }`}
+                >
+                  <LogOut className="w-4 h-4" />
+                  Logout
+                </button>
+              </div>
+            ) : (
+              /* Logged Out State */
+              <>
+                <Link
+                  to="/login"
+                  className={`px-4 py-2 text-sm font-medium transition-colors duration-300 ${
+                    isDark ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/login"
+                  className="group flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-xl text-sm font-semibold text-white hover:from-emerald-400 hover:to-teal-400 transition-all duration-300 hover:shadow-lg hover:shadow-emerald-500/25 active:scale-[0.97]"
+                >
+                  <Sparkles className="w-4 h-4 group-hover:rotate-12 transition-transform duration-300" />
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile: Theme Toggle + Menu Button */}
@@ -145,7 +189,7 @@ function Navbar() {
       {/* Mobile Menu */}
       <div
         className={`md:hidden transition-all duration-500 ease-in-out overflow-hidden ${
-          isOpen ? 'max-h-[400px] opacity-100' : 'max-h-0 opacity-0'
+          isOpen ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
         }`}
       >
         <div className={`backdrop-blur-2xl border-t px-4 py-4 space-y-1 ${
@@ -172,21 +216,46 @@ function Navbar() {
             );
           })}
           <div className={`pt-3 border-t space-y-2 ${isDark ? 'border-white/5' : 'border-slate-100'}`}>
-            <Link
-              to="/login"
-              className={`block px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 ${
-                isDark ? 'text-slate-300 hover:text-white hover:bg-white/5' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/login"
-              className="flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-xl text-sm font-semibold text-white"
-            >
-              <Sparkles className="w-4 h-4" />
-              Get Started
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <div className="flex items-center gap-3 px-4 py-3">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center text-xs font-bold text-white">
+                    {userInitials}
+                  </div>
+                  <div>
+                    <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>{user?.name}</p>
+                    <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{user?.email}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  className={`flex items-center gap-2 w-full px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 ${
+                    isDark ? 'text-red-400 hover:bg-red-500/10' : 'text-red-500 hover:bg-red-50'
+                  }`}
+                >
+                  <LogOut className="w-4 h-4" />
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className={`block px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 ${
+                    isDark ? 'text-slate-300 hover:text-white hover:bg-white/5' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                  }`}
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/login"
+                  className="flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-xl text-sm font-semibold text-white"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>

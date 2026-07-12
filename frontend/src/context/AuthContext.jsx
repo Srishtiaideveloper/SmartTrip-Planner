@@ -1,6 +1,6 @@
 /**
  * Authentication context for SmartTrip Planner.
- * Provides user state, login, register, and logout functionality
+ * Provides user state, login, register, Google OAuth, and logout functionality
  * to the entire application via React Context.
  */
 
@@ -77,6 +77,20 @@ export function AuthProvider({ children }) {
   }, []);
 
   /**
+   * Login via Google OAuth.
+   * Sends the Google credential (ID token) to the backend for verification.
+   * @param {string} credential - Google ID token from Google Identity Services
+   * @returns {Promise<object>} The user data.
+   */
+  const googleLogin = useCallback(async (credential) => {
+    const data = await apiPost('/auth/google', { credential }, false);
+    localStorage.setItem('smarttrip_token', data.access_token);
+    setToken(data.access_token);
+    setUser(data.user);
+    return data.user;
+  }, []);
+
+  /**
    * Logout — clear token and user state.
    */
   const logout = useCallback(() => {
@@ -92,6 +106,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: !!user,
     login,
     register,
+    googleLogin,
     logout,
   };
 
@@ -104,7 +119,7 @@ export function AuthProvider({ children }) {
 
 /**
  * Hook to access the auth context.
- * @returns {{ user: object|null, token: string|null, loading: boolean, isAuthenticated: boolean, login: Function, register: Function, logout: Function }}
+ * @returns {{ user: object|null, token: string|null, loading: boolean, isAuthenticated: boolean, login: Function, register: Function, googleLogin: Function, logout: Function }}
  */
 export function useAuth() {
   const ctx = useContext(AuthContext);

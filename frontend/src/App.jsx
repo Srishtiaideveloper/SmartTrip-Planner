@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import Showcase from './pages/Showcase';
 import Destinations from './pages/Destinations';
+import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
   return (
@@ -12,10 +13,20 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
-        <Route path="/destinations" element={<Destinations />} />
-        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/login" element={<Login />} />
         <Route path="/showcase" element={<Showcase />} />
+
+        {/* Protected Routes — redirect to /login if not authenticated */}
+        <Route path="/dashboard" element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        } />
+        <Route path="/destinations" element={
+          <ProtectedRoute>
+            <Destinations />
+          </ProtectedRoute>
+        } />
       </Routes>
     </div>
   );

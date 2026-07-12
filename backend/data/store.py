@@ -31,7 +31,7 @@ def seed_database(db: Session):
         id="user-001",
         name="Srishti",
         email="srishti@example.com",
-        hashed_password=hash_password("password123"),
+        hashed_password=hash_password("Password123"),
     )
     db.add(seed_user)
     db.flush()  # Flush to get the user ID for FK references

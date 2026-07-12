@@ -1,7 +1,7 @@
 """
 SmartTrip Planner — FastAPI Backend Server
 
-Main application entry point. Configures CORS, registers route modules,
+Main application entry point. Configures CORS, rate limiting, registers route modules,
 initializes PostgreSQL (Supabase) on startup, and provides global exception handlers.
 
 Run with:
@@ -12,11 +12,14 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from config import FRONTEND_ORIGIN
 from routes import auth_routes, trip_routes, dashboard_routes
 from database.connection import SessionLocal
 from data.store import create_tables, seed_database
+from middleware import limiter
 
 
 # ── App Initialization ────────────────────────────────────────────────────────
@@ -25,12 +28,18 @@ app = FastAPI(
     title="SmartTrip Planner API",
     description=(
         "Backend API for the SmartTrip Planner — an AI-powered sustainable travel planning platform. "
-        "Powered by FastAPI + PostgreSQL (Supabase)."
+        "Powered by FastAPI + PostgreSQL (Supabase). Features JWT auth, Google OAuth, and rate limiting."
     ),
-    version="2.0.0",
+    version="3.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )
+
+
+# ── Rate Limiting ─────────────────────────────────────────────────────────────
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 
 # ── Startup Event — Database Init ─────────────────────────────────────────────
@@ -41,7 +50,7 @@ def startup_event():
     Runs once when the server starts.
     Creates all PostgreSQL tables and seeds default data if empty.
     """
-    print("[*] Starting SmartTrip Planner API v2.0.0 ...")
+    print("[*] Starting SmartTrip Planner API v3.0.0 ...")
     print("[*] Connecting to PostgreSQL (Supabase) ...")
     create_tables()
     print("[OK] Tables ready.")
@@ -50,6 +59,7 @@ def startup_event():
         seed_database(db)
     finally:
         db.close()
+    print("[OK] Rate limiting active (5 req/15min on auth endpoints)")
     print("[OK] SmartTrip Planner API is live!")
 
 
@@ -124,8 +134,13 @@ def health_check():
     return {
         "status": "healthy",
         "service": "SmartTrip Planner API",
-        "version": "2.0.0",
+        "version": "3.0.0",
         "database": "PostgreSQL (Supabase)",
+        "security": {
+            "auth": "JWT + bcrypt",
+            "oauth": "Google",
+            "rate_limiting": "5 req/15min on auth",
+        },
     }
 
 

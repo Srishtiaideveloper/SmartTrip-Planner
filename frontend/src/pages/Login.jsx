@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { Loader } from '../components/ui';
 import { useToast } from '../components/ui/Toast';
 import { useAuth } from '../context/AuthContext';
-import { Mail, Lock, Eye, EyeOff, Globe, ArrowRight, Github, Chrome, User } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Globe, ArrowRight, Github, Chrome, User, Shield, AlertTriangle } from 'lucide-react';
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 function Login() {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [rateLimitError, setRateLimitError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -19,15 +22,71 @@ function Login() {
 
   const navigate = useNavigate();
   const toast = useToast();
-  const { login, register } = useAuth();
+  const { login, register, googleLogin, isAuthenticated } = useAuth();
+  const googleBtnRef = useRef(null);
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/dashboard');
+    }
+  }, [isAuthenticated, navigate]);
+
+  // Initialize Google Identity Services
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return;
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      if (window.google && googleBtnRef.current) {
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleResponse,
+        });
+        window.google.accounts.id.renderButton(googleBtnRef.current, {
+          theme: 'filled_black',
+          size: 'large',
+          width: '100%',
+          text: isLogin ? 'signin_with' : 'signup_with',
+          shape: 'pill',
+        });
+      }
+    };
+    document.head.appendChild(script);
+
+    return () => {
+      // Cleanup
+      const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+      if (existing) existing.remove();
+    };
+  }, [isLogin]);
+
+  const handleGoogleResponse = async (response) => {
+    setIsSubmitting(true);
+    setRateLimitError('');
+    try {
+      await googleLogin(response.credential);
+      toast.success('Signed in with Google successfully! 🎉');
+      setTimeout(() => navigate('/dashboard'), 800);
+    } catch (err) {
+      toast.error(err.message || 'Google sign-in failed');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    setRateLimitError('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setRateLimitError('');
 
     try {
       if (isLogin) {
@@ -48,7 +107,13 @@ function Login() {
       setTimeout(() => navigate('/dashboard'), 800);
     } catch (err) {
       const message = err.message || 'Something went wrong. Please try again.';
-      toast.error(message);
+      // Check for rate limit error (429)
+      if (err.status === 429) {
+        setRateLimitError('Too many attempts. Please wait 15 minutes before trying again.');
+        toast.error('Rate limit exceeded — try again in 15 minutes');
+      } else {
+        toast.error(message);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -91,16 +156,16 @@ function Login() {
 
               <div className="space-y-4">
                 {[
-                  'Personalized AI-generated itineraries',
-                  'Eco-friendly travel recommendations',
-                  'Save and manage your travel plans',
-                  'Track your sustainability impact',
+                  { icon: Shield, text: 'Secure JWT authentication with bcrypt hashing' },
+                  { icon: Chrome, text: 'One-click Google OAuth sign-in' },
+                  { icon: Globe, text: 'AI-powered eco-friendly itineraries' },
+                  { icon: Shield, text: 'Rate-limited endpoints for security' },
                 ].map((feature, i) => (
                   <div key={i} className="flex items-center gap-3">
-                    <div className="w-6 h-6 rounded-full bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
-                      <div className="w-2 h-2 rounded-full bg-emerald-400" />
+                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
+                      <feature.icon className="w-4 h-4 text-emerald-400" />
                     </div>
-                    <span className="text-sm text-slate-300">{feature}</span>
+                    <span className="text-sm text-slate-300">{feature.text}</span>
                   </div>
                 ))}
               </div>
@@ -145,22 +210,42 @@ function Login() {
                   </p>
                 </div>
 
-                {/* Social Login */}
-                <div className="grid grid-cols-2 gap-3 mb-6">
-                  <button className="flex items-center justify-center gap-2 py-3 rounded-xl bg-white/5 border border-white/10 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-all duration-300">
-                    <Chrome className="w-4 h-4" />
-                    Google
-                  </button>
-                  <button className="flex items-center justify-center gap-2 py-3 rounded-xl bg-white/5 border border-white/10 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-all duration-300">
-                    <Github className="w-4 h-4" />
-                    GitHub
-                  </button>
-                </div>
+                {/* Rate Limit Warning */}
+                {rateLimitError && (
+                  <div className="flex items-center gap-2 p-3 mb-4 rounded-lg bg-red-500/10 border border-red-500/20">
+                    <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
+                    <p className="text-xs text-red-400">{rateLimitError}</p>
+                  </div>
+                )}
+
+                {/* Google OAuth Button */}
+                {GOOGLE_CLIENT_ID ? (
+                  <div className="mb-6">
+                    <div ref={googleBtnRef} className="w-full flex justify-center" />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3 mb-6">
+                    <button
+                      onClick={() => toast.info('Google OAuth: Set VITE_GOOGLE_CLIENT_ID in .env to enable')}
+                      className="flex items-center justify-center gap-2 py-3 rounded-xl bg-white/5 border border-white/10 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-all duration-300"
+                    >
+                      <Chrome className="w-4 h-4" />
+                      Google
+                    </button>
+                    <button
+                      onClick={() => toast.info('GitHub OAuth coming soon!')}
+                      className="flex items-center justify-center gap-2 py-3 rounded-xl bg-white/5 border border-white/10 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-all duration-300"
+                    >
+                      <Github className="w-4 h-4" />
+                      GitHub
+                    </button>
+                  </div>
+                )}
 
                 {/* Divider */}
                 <div className="flex items-center gap-3 mb-6">
                   <div className="flex-1 h-px bg-white/10" />
-                  <span className="text-xs text-slate-500 font-medium">OR</span>
+                  <span className="text-xs text-slate-500 font-medium">OR CONTINUE WITH EMAIL</span>
                   <div className="flex-1 h-px bg-white/10" />
                 </div>
 
@@ -247,6 +332,12 @@ function Login() {
                         )}
                       </button>
                     </div>
+                    {/* Password Strength Hint (Sign Up only) */}
+                    {!isLogin && (
+                      <p className="text-[11px] text-slate-500 mt-1.5">
+                        Must be 6+ characters with at least one uppercase letter and one number.
+                      </p>
+                    )}
                   </div>
 
                   {/* Remember Me (Login only) */}
@@ -266,7 +357,7 @@ function Login() {
                   {/* Submit Button */}
                   <button
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || !!rateLimitError}
                     className="group w-full btn-primary flex items-center justify-center gap-2 py-3.5 text-base disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {isSubmitting ? (
@@ -283,10 +374,18 @@ function Login() {
                   </button>
                 </form>
 
+                {/* Security Badge */}
+                <div className="flex items-center justify-center gap-2 mt-4 p-2 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
+                  <Shield className="w-3.5 h-3.5 text-emerald-400" />
+                  <p className="text-[11px] text-slate-400">
+                    Protected by JWT + bcrypt • Rate limited • HTTPS ready
+                  </p>
+                </div>
+
                 {/* Demo Credentials Hint */}
-                <div className="mt-4 p-3 rounded-lg bg-white/[0.03] border border-white/5">
+                <div className="mt-3 p-3 rounded-lg bg-white/[0.03] border border-white/5">
                   <p className="text-[11px] text-slate-500 text-center">
-                    <span className="text-slate-400 font-medium">Demo:</span> srishti@example.com / password123
+                    <span className="text-slate-400 font-medium">Demo:</span> srishti@example.com / Password123
                   </p>
                 </div>
 

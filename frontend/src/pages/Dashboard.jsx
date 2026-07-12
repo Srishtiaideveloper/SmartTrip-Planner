@@ -167,13 +167,8 @@ function Dashboard() {
   const [loadingData, setLoadingData] = useState(true);
   const [error, setError] = useState(null);
 
-  // ── Redirect if not authenticated ──
-  useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      toast.warning('Please sign in to access your dashboard');
-      navigate('/login');
-    }
-  }, [authLoading, isAuthenticated, navigate, toast]);
+
+  // Auth redirect is handled by <ProtectedRoute> in App.jsx
 
   // ── Fetch all dashboard data from backend ──
   useEffect(() => {
