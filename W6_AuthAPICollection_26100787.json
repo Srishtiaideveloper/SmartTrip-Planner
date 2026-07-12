@@ -1,0 +1,462 @@
+{
+  "info": {
+    "name": "SmartTrip Planner — Week 6 Auth API Collection",
+    "description": "Complete authentication and security API collection for SmartTrip Planner.\n\nFeatures tested:\n- User Registration with bcrypt hashing\n- User Login with JWT token generation\n- Protected API routes with Bearer token\n- Google OAuth login\n- Rate limiting (20 req/5 min)\n- Input validation (EmailStr + password strength)\n- Logout endpoint\n\nIntern: Srishti | Week 6 Deliverable",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "smarttrip-planner"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "description": "Core authentication endpoints — register, login, logout, and profile.",
+      "item": [
+        {
+          "name": "1.1 Register New User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Auto-save JWT token from registration response",
+                  "if (pm.response.code === 201) {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.collectionVariables.set('jwt_token', jsonData.access_token);",
+                  "    pm.test('Registration successful — JWT received', function () {",
+                  "        pm.expect(jsonData.access_token).to.be.a('string');",
+                  "        pm.expect(jsonData.token_type).to.eql('bearer');",
+                  "        pm.expect(jsonData.user.email).to.be.a('string');",
+                  "    });",
+                  "} else if (pm.response.code === 400) {",
+                  "    pm.test('Duplicate email rejected (400)', function () {",
+                  "        pm.expect(pm.response.json().detail).to.include('already exists');",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Srishti Sharma\",\n    \"email\": \"srishti.new@example.com\",\n    \"password\": \"SecurePass1\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "Register a new user account.\n\n**Validations:**\n- Email must be a valid format (EmailStr)\n- Password must be 6+ characters with at least one uppercase letter and one digit\n- Duplicate emails return 400\n\n**Security:**\n- Password is hashed with bcrypt (10+ salt rounds)\n- Plain password is never stored or returned\n- Rate limited: 20 requests per 5 minutes"
+          },
+          "response": []
+        },
+        {
+          "name": "1.2 Login User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Auto-save JWT token from login response",
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.collectionVariables.set('jwt_token', jsonData.access_token);",
+                  "    pm.test('Login successful — JWT saved to collection variable', function () {",
+                  "        pm.expect(jsonData.access_token).to.be.a('string');",
+                  "        pm.expect(jsonData.token_type).to.eql('bearer');",
+                  "        pm.expect(jsonData.user.name).to.be.a('string');",
+                  "    });",
+                  "} else if (pm.response.code === 401) {",
+                  "    pm.test('Invalid credentials rejected (401)', function () {",
+                  "        pm.expect(pm.response.json().detail).to.eql('Invalid email or password');",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"srishti@example.com\",\n    \"password\": \"Password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Authenticate with email and password.\n\n**Returns:** JWT access token (valid for 7 days)\n\n**Security:**\n- Password verified against bcrypt hash\n- Rate limited: 20 requests per 5 minutes\n- Returns 401 on invalid credentials\n- Returns 429 if rate limit exceeded"
+          },
+          "response": []
+        },
+        {
+          "name": "1.3 Get Current User (Protected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Authenticated — user profile returned', function () {",
+                  "    pm.expect(pm.response.code).to.eql(200);",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.id).to.be.a('string');",
+                  "    pm.expect(jsonData.name).to.be.a('string');",
+                  "    pm.expect(jsonData.email).to.be.a('string');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "JWT token auto-saved from login/register"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "me"]
+            },
+            "description": "Get the currently authenticated user's profile.\n\n**Requires:** Valid JWT in Authorization: Bearer header\n**Returns 401:** If token is missing, expired, or invalid"
+          },
+          "response": []
+        },
+        {
+          "name": "1.4 Logout (Protected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Logout successful', function () {",
+                  "    pm.expect(pm.response.code).to.eql(200);",
+                  "    pm.expect(pm.response.json().detail).to.eql('Logged out successfully');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "logout"]
+            },
+            "description": "Logout the current user.\n\nSince JWTs are stateless, actual token invalidation happens client-side (removing from localStorage). This endpoint confirms the user was authenticated."
+          },
+          "response": []
+        },
+        {
+          "name": "1.5 Google OAuth Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"credential\": \"<GOOGLE_ID_TOKEN_FROM_FRONTEND>\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/google",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "google"]
+            },
+            "description": "Login or register via Google OAuth.\n\n**Flow:**\n1. Frontend uses Google Identity Services to get an ID token\n2. Frontend sends the credential (ID token) to this endpoint\n3. Backend verifies it with Google's API\n4. If user exists → login and return JWT\n5. If user doesn't exist → create account and return JWT\n\n**Note:** This is called from the frontend Google Sign-In button, not manually from Postman."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Protected Endpoints (Require JWT)",
+      "description": "These endpoints require a valid JWT token in the Authorization header. Without it, they return 401/403.",
+      "item": [
+        {
+          "name": "2.1 Get All Trips (Protected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Trips fetched successfully with JWT', function () {",
+                  "    pm.expect(pm.response.code).to.eql(200);",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/trips",
+              "host": ["{{base_url}}"],
+              "path": ["api", "trips"]
+            },
+            "description": "Fetch all trips for the authenticated user.\n\n**Requires:** Valid JWT token\n**Returns 403:** Without token"
+          },
+          "response": []
+        },
+        {
+          "name": "2.2 Get Dashboard Stats (Protected)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Dashboard stats fetched with JWT', function () {",
+                  "    pm.expect(pm.response.code).to.eql(200);",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('total_trips');",
+                  "    pm.expect(jsonData).to.have.property('avg_eco_score');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/dashboard/stats",
+              "host": ["{{base_url}}"],
+              "path": ["api", "dashboard", "stats"]
+            },
+            "description": "Fetch dashboard statistics for the authenticated user.\n\n**Requires:** Valid JWT token"
+          },
+          "response": []
+        },
+        {
+          "name": "2.3 Get Trips WITHOUT Token (Expect 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Access denied without JWT (403)', function () {",
+                  "    pm.expect(pm.response.code).to.eql(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/trips",
+              "host": ["{{base_url}}"],
+              "path": ["api", "trips"]
+            },
+            "description": "Attempt to access a protected endpoint WITHOUT a JWT token.\n\n**Expected:** 403 Forbidden — proves that authentication is enforced."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Validation & Security Tests",
+      "description": "Tests for input validation, password strength, email format, and rate limiting.",
+      "item": [
+        {
+          "name": "3.1 Register — Weak Password (No Uppercase)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Weak password rejected (400)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 422]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Weak User\",\n    \"email\": \"weak@example.com\",\n    \"password\": \"weakpass1\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "Attempt to register with a weak password (no uppercase letter).\n\n**Expected:** 400 — Password must contain at least one uppercase letter and one digit."
+          },
+          "response": []
+        },
+        {
+          "name": "3.2 Register — Invalid Email Format",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Invalid email rejected (400)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 422]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"Bad Email\",\n    \"email\": \"not-an-email\",\n    \"password\": \"TestPass1\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "register"]
+            },
+            "description": "Attempt to register with an invalid email format.\n\n**Expected:** 400 — EmailStr validation rejects malformed emails."
+          },
+          "response": []
+        },
+        {
+          "name": "3.3 Login — Wrong Password (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Wrong password rejected (401)', function () {",
+                  "    pm.expect(pm.response.code).to.eql(401);",
+                  "    pm.expect(pm.response.json().detail).to.eql('Invalid email or password');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"srishti@example.com\",\n    \"password\": \"WrongPass1\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Attempt to login with incorrect password.\n\n**Expected:** 401 Unauthorized"
+          },
+          "response": []
+        },
+        {
+          "name": "3.4 Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('API is healthy', function () {",
+                  "    pm.expect(pm.response.code).to.eql(200);",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.status).to.eql('healthy');",
+                  "    pm.expect(jsonData.security.auth).to.eql('JWT + bcrypt');",
+                  "    pm.expect(jsonData.security.rate_limiting).to.include('req');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Health check endpoint — confirms the API is running with security features active."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

@@ -31,7 +31,7 @@ router = APIRouter(prefix="/api/auth", tags=["Authentication"])
         429: {"description": "Too many requests — rate limited"},
     },
 )
-@limiter.limit("5/15minutes")
+@limiter.limit("20/5minutes")
 def register(request: Request, user_data: UserCreate, db: Session = Depends(get_db)):
     """
     Register a new user account.
@@ -92,7 +92,7 @@ def register(request: Request, user_data: UserCreate, db: Session = Depends(get_
         429: {"description": "Too many requests — rate limited"},
     },
 )
-@limiter.limit("5/15minutes")
+@limiter.limit("20/5minutes")
 def login(request: Request, credentials: UserLogin, db: Session = Depends(get_db)):
     """
     Authenticate a user with email and password.
