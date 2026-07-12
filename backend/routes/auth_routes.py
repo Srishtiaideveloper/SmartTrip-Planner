@@ -31,7 +31,7 @@ router = APIRouter(prefix="/api/auth", tags=["Authentication"])
         429: {"description": "Too many requests — rate limited"},
     },
 )
-@limiter.limit("20/5minutes")
+@limiter.limit("5/minute")
 def register(request: Request, user_data: UserCreate, db: Session = Depends(get_db)):
     """
     Register a new user account.
@@ -41,7 +41,7 @@ def register(request: Request, user_data: UserCreate, db: Session = Depends(get_
     - Hashes the password with bcrypt (10+ salt rounds).
     - Stores the user in PostgreSQL.
     - Returns a JWT access token for immediate login.
-    - Rate limited: 5 requests per 15 minutes per IP.
+    - Rate limited: 5 requests per minute per IP.
     """
     # Check if email already exists
     existing = db.query(UserDB).filter(UserDB.email == user_data.email).first()
@@ -92,14 +92,14 @@ def register(request: Request, user_data: UserCreate, db: Session = Depends(get_
         429: {"description": "Too many requests — rate limited"},
     },
 )
-@limiter.limit("20/5minutes")
+@limiter.limit("5/minute")
 def login(request: Request, credentials: UserLogin, db: Session = Depends(get_db)):
     """
     Authenticate a user with email and password.
 
     - Verifies the email exists and password matches against bcrypt hash.
     - Returns a JWT access token on success (valid for 7 days).
-    - Rate limited: 5 requests per 15 minutes per IP.
+    - Rate limited: 5 requests per minute per IP.
     """
     user = db.query(UserDB).filter(UserDB.email == credentials.email).first()
     if not user or not verify_password(credentials.password, user.hashed_password):
