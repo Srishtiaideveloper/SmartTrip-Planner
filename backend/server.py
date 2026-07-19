@@ -16,7 +16,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from config import FRONTEND_ORIGIN
-from routes import auth_routes, trip_routes, dashboard_routes
+from routes import auth_routes, trip_routes, dashboard_routes, ai_routes
 from database.connection import SessionLocal
 from data.store import create_tables, seed_database
 from middleware import limiter
@@ -30,7 +30,7 @@ app = FastAPI(
         "Backend API for the SmartTrip Planner — an AI-powered sustainable travel planning platform. "
         "Powered by FastAPI + PostgreSQL (Supabase). Features JWT auth, Google OAuth, and rate limiting."
     ),
-    version="3.0.0",
+    version="4.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )
@@ -50,7 +50,7 @@ def startup_event():
     Runs once when the server starts.
     Creates all PostgreSQL tables and seeds default data if empty.
     """
-    print("[*] Starting SmartTrip Planner API v3.0.0 ...")
+    print("[*] Starting SmartTrip Planner API v4.0.0 ...")
     print("[*] Connecting to PostgreSQL (Supabase) ...")
     create_tables()
     print("[OK] Tables ready.")
@@ -119,6 +119,7 @@ async def internal_error_handler(request: Request, exc):
 app.include_router(auth_routes.router)
 app.include_router(trip_routes.router)
 app.include_router(dashboard_routes.router)
+app.include_router(ai_routes.router)
 
 
 # ── Health Check ──────────────────────────────────────────────────────────────
@@ -134,12 +135,17 @@ def health_check():
     return {
         "status": "healthy",
         "service": "SmartTrip Planner API",
-        "version": "3.0.0",
+        "version": "4.0.0",
         "database": "PostgreSQL (Supabase)",
+        "ai": {
+            "provider": "Google Gemini",
+            "model": "gemini-1.5-flash",
+            "feature": "Sustainable itinerary generation",
+        },
         "security": {
             "auth": "JWT + bcrypt",
             "oauth": "Google",
-            "rate_limiting": "5 req/15min on auth",
+            "rate_limiting": "5/min on auth, 10/min on AI",
         },
     }
 

@@ -22,6 +22,9 @@ PORT = int(os.getenv("PORT", "8000"))
 # ── Google OAuth ──────────────────────────────────────────────────────────────
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 
+# ── Google Gemini AI ──────────────────────────────────────────────────────────
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+
 # ── PostgreSQL / Supabase ─────────────────────────────────────────────────────
 DB_HOST = os.getenv("DB_HOST", "localhost")
 DB_PORT = os.getenv("DB_PORT", "5432")

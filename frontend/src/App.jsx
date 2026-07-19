@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import Showcase from './pages/Showcase';
 import Destinations from './pages/Destinations';
+import PlanTrip from './pages/PlanTrip';
 import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
@@ -25,6 +26,11 @@ function App() {
         <Route path="/destinations" element={
           <ProtectedRoute>
             <Destinations />
+          </ProtectedRoute>
+        } />
+        <Route path="/plan" element={
+          <ProtectedRoute>
+            <PlanTrip />
           </ProtectedRoute>
         } />
       </Routes>
