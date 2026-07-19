@@ -40,7 +40,7 @@ class ItineraryResponse(BaseModel):
     """Wrapper for the AI-generated itinerary."""
     success: bool
     itinerary: dict
-    ai_model: str = "gemini-1.5-flash"
+    ai_model: str = "gemini-2.0-flash"
 
 
 # ── POST /api/ai/generate-itinerary ──────────────────────────────────────────
@@ -82,10 +82,13 @@ async def create_itinerary(
             preferences=payload.preferences or "",
         )
 
+        # Extract provider info before returning
+        ai_provider = itinerary.pop("_ai_provider", "Multi-Model Fallback")
+
         return ItineraryResponse(
             success=True,
             itinerary=itinerary,
-            ai_model="gemini-1.5-flash",
+            ai_model=ai_provider,
         )
 
     except Exception as e:
