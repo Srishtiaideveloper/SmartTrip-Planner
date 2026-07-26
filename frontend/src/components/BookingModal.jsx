@@ -3,6 +3,7 @@ import { X, CheckCircle2, Calendar, Users, IndianRupee, MapPin, Sparkles, Shield
 import { useToast } from './ui/Toast';
 import { useTheme } from '../context/ThemeContext';
 import { apiPut } from '../services/api';
+import { getDestinationImages } from '../services/destinationImages';
 
 /**
  * BookingModal — Allows users to book their planned trip directly from the app.
@@ -67,6 +68,15 @@ export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }
           <button onClick={onClose} className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all">
             <X className="w-5 h-5" />
           </button>
+        </div>
+
+        {/* Real Destination Banner Image */}
+        <div className="h-32 w-full rounded-xl overflow-hidden mb-4 border border-white/10 bg-slate-950">
+          <img
+            src={getDestinationImages(trip.destination)[0]}
+            alt={trip.destination}
+            className="w-full h-full object-cover brightness-95"
+          />
         </div>
 
         {/* Trip Overview Summary */}

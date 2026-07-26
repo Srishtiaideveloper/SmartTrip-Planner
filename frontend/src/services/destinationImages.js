@@ -143,6 +143,16 @@ const REAL_DESTINATION_DATA = {
       'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=1000&auto=format&fit=crop&q=80', // Tokyo Tower
     ],
   },
+  uttarakhand: {
+    name: 'Uttarakhand',
+    title: 'Uttarakhand Devbhumi',
+    description: 'Devbhumi Uttarakhand. Home to towering snow peaks, scenic hill stations like Mussoorie and Nainital, holy Ganga sites in Rishikesh & Haridwar, and Jim Corbett wildlife trails.',
+    images: [
+      'https://images.unsplash.com/photo-1548013146-72479768bada?w=1000&auto=format&fit=crop&q=80', // Rishikesh Ganga
+      'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=1000&auto=format&fit=crop&q=80', // Himalayas Uttarakhand
+      'https://images.unsplash.com/photo-1597074866923-dc0589150358?w=1000&auto=format&fit=crop&q=80', // Valley Scenic
+    ],
+  },
 };
 
 const DEFAULT_REAL_IMAGES = [

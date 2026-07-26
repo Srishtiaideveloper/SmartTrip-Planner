@@ -4,6 +4,7 @@ import Footer from '../components/Footer';
 import { useTheme } from '../context/ThemeContext';
 import { MapPin, Calendar, Leaf, IndianRupee, Star, ArrowRight, Search, Filter } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { getDestinationImages } from '../services/destinationImages';
 
 /* ─── Top Indian Destinations Data ─── */
 const destinations = [
@@ -197,16 +198,20 @@ function DestinationCard({ dest, isDark }) {
         ? 'bg-slate-800/50 border border-white/5 hover:border-white/15 hover:shadow-emerald-500/10'
         : 'bg-white border border-slate-200 hover:border-emerald-300 hover:shadow-emerald-500/10'
     }`}>
-      {/* Gradient Header */}
-      <div className={`relative h-40 bg-gradient-to-br ${dest.gradient} flex items-center justify-center overflow-hidden`}>
-        <span className="text-6xl group-hover:scale-125 transition-transform duration-500">{dest.emoji}</span>
+      {/* Real Destination Header Image */}
+      <div className="relative h-40 overflow-hidden bg-slate-950">
+        <img
+          src={getDestinationImages(dest.name)[0]}
+          alt={dest.name}
+          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 brightness-90"
+        />
         {/* Eco Badge */}
-        <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-sm">
-          <Leaf className="w-3.5 h-3.5 text-white" />
+        <div className="absolute top-3 right-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-sm border border-white/10">
+          <Leaf className="w-3.5 h-3.5 text-emerald-400" />
           <span className="text-xs font-bold text-white">{dest.ecoScore}</span>
         </div>
         {/* Rating */}
-        <div className="absolute top-3 left-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-sm">
+        <div className="absolute top-3 left-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-sm border border-white/10">
           <Star className="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
           <span className="text-xs font-bold text-white">{dest.rating}</span>
         </div>
