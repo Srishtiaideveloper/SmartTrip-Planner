@@ -9,14 +9,42 @@ from sqlalchemy.orm import sessionmaker, DeclarativeBase
 from config import DATABASE_URL
 
 
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker, DeclarativeBase
+
+from config import DATABASE_URL
+
+
+def get_engine():
+    """
+    Creates SQLAlchemy database engine.
+    Attempts PostgreSQL (Supabase) connection first.
+    If PostgreSQL is offline/unreachable, gracefully falls back to local SQLite database.
+    """
+    if "sqlite" in DATABASE_URL:
+        return create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+
+    try:
+        pg_engine = create_engine(
+            DATABASE_URL,
+            pool_pre_ping=True,
+            pool_size=5,
+            max_overflow=10,
+            echo=False,
+            connect_args={"connect_timeout": 3}
+        )
+        with pg_engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        print("[OK] Connected to PostgreSQL (Supabase)")
+        return pg_engine
+    except Exception as e:
+        print(f"[!] PostgreSQL connection failed ({type(e).__name__}). Falling back to local SQLite database (smarttrip.db)")
+        sqlite_url = "sqlite:///./smarttrip.db"
+        return create_engine(sqlite_url, connect_args={"check_same_thread": False})
+
+
 # ── Engine ─────────────────────────────────────────────────────────────────────
-engine = create_engine(
-    DATABASE_URL,
-    pool_pre_ping=True,       # Detect broken connections before use
-    pool_size=5,              # Keep 5 persistent connections
-    max_overflow=10,          # Allow up to 10 extra on demand
-    echo=False,               # Set True to log SQL queries (debug)
-)
+engine = get_engine()
 
 # ── Session Factory ────────────────────────────────────────────────────────────
 SessionLocal = sessionmaker(

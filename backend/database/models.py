@@ -6,7 +6,7 @@ Defines the schema for users, trips, and activity_logs tables.
 from datetime import datetime, timezone
 from sqlalchemy import (
     Column, String, Integer, Float, DateTime,
-    ForeignKey, ARRAY, Text, Enum as SAEnum
+    ForeignKey, JSON, Text
 )
 from sqlalchemy.orm import relationship
 
@@ -16,7 +16,7 @@ from database.connection import Base
 # ── User Table ─────────────────────────────────────────────────────────────────
 class UserDB(Base):
     """
-    Represents the 'users' table in PostgreSQL.
+    Represents the 'users' table in database.
     Stores registered user accounts.
     """
     __tablename__ = "users"
@@ -43,7 +43,7 @@ class UserDB(Base):
 # ── Trip Table ─────────────────────────────────────────────────────────────────
 class TripDB(Base):
     """
-    Represents the 'trips' table in PostgreSQL.
+    Represents the 'trips' table in database.
     Stores all user travel plans.
     """
     __tablename__ = "trips"
@@ -53,14 +53,10 @@ class TripDB(Base):
     duration    = Column(String(100), nullable=False)
     budget      = Column(String(100), nullable=False)
     eco_score   = Column(Integer, nullable=False)
-    status      = Column(
-        SAEnum("planning", "confirmed", "completed", "cancelled", name="trip_status"),
-        nullable=False,
-        default="planning"
-    )
+    status      = Column(String(50), nullable=False, default="planning")
     date        = Column(String(50), nullable=False)
-    tags        = Column(ARRAY(Text), default=[])
-    activities  = Column(ARRAY(Text), default=[])
+    tags        = Column(JSON, default=list)
+    activities  = Column(JSON, default=list)
     image       = Column(String(10), default="🌍")
     state       = Column(String(100), nullable=True)
     rating      = Column(Integer, nullable=True)
