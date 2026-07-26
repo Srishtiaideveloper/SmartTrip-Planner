@@ -7,6 +7,7 @@ import { useToast } from '../components/ui/Toast';
 import NewTripModal from '../components/NewTripModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EditTripModal from '../components/EditTripModal';
+import TripDetailsModal from '../components/TripDetailsModal';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { apiGet, apiPost, apiDelete } from '../services/api';
@@ -163,6 +164,7 @@ function Dashboard() {
   const [isNewTripModalOpen, setIsNewTripModalOpen] = useState(false);
   const [editingTrip, setEditingTrip] = useState(null);
   const [deletingTrip, setDeletingTrip] = useState(null);
+  const [selectedTripDetails, setSelectedTripDetails] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   // ── API Data State ──
@@ -576,6 +578,7 @@ function Dashboard() {
                       return (
                         <div
                           key={trip.id}
+                          onClick={() => setSelectedTripDetails(trip)}
                           className={`flex items-center gap-4 p-4 rounded-xl border transition-all duration-300 group cursor-pointer ${tc.cardBg} ${tc.cardBorder} ${tc.cardHoverBg} ${tc.cardHoverBorder}`}
                         >
                           {/* Icon */}
@@ -685,6 +688,7 @@ function Dashboard() {
                     upcomingTrips.map((trip) => (
                       <div
                         key={trip.id}
+                        onClick={() => setSelectedTripDetails(trip)}
                         className={`p-4 rounded-xl border transition-all duration-300 group cursor-pointer ${tc.cardBg} ${tc.cardBorder} hover:border-emerald-500/20 ${tc.cardHoverBg}`}
                       >
                         {/* Header */}
@@ -804,6 +808,12 @@ function Dashboard() {
         trip={editingTrip}
         onClose={() => setEditingTrip(null)}
         onTripUpdated={handleTripUpdated}
+      />
+
+      <TripDetailsModal
+        isOpen={!!selectedTripDetails}
+        trip={selectedTripDetails}
+        onClose={() => setSelectedTripDetails(null)}
       />
 
       <ConfirmDialog
