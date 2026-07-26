@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { getDestinationImages } from '../services/destinationImages';
+import BookingModal from '../components/BookingModal';
 import { Loader } from '../components/ui';
 import { useToast } from '../components/ui/Toast';
 import { useTheme } from '../context/ThemeContext';
@@ -10,7 +12,7 @@ import {
   Sparkles, MapPin, Calendar, IndianRupee, Compass, Leaf, ChevronRight,
   Sun, Moon as MoonIcon, Utensils, Hotel, Lightbulb, ArrowRight, Save,
   RefreshCw, Mountain, Palmtree, Users, Heart, Backpack, Landmark,
-  Clock, CheckCircle, AlertTriangle, ChevronDown, ChevronUp, Download,
+  Clock, CheckCircle, AlertTriangle, ChevronDown, ChevronUp, Download, Ticket,
 } from 'lucide-react';
 
 const TRAVEL_STYLES = [
@@ -42,7 +44,8 @@ export default function PlanTrip() {
   // AI state
   const [loading, setLoading] = useState(false);
   const [itinerary, setItinerary] = useState(null);
-  const [expandedDay, setExpandedDay] = useState(null);
+  const [expandedDay, setExpandedDay] = useState(0);
+  const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const handleGenerate = async (e) => {
@@ -387,6 +390,20 @@ export default function PlanTrip() {
                         ))}
                       </div>
                     )}
+
+                    {/* Real Destination Photo Gallery */}
+                    <div className="mt-5 pt-4 border-t border-white/5 space-y-2">
+                      <p className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                        Real Destination Gallery
+                      </p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {getDestinationImages(itinerary.destination || destination).map((img, i) => (
+                          <div key={i} className="h-16 sm:h-20 rounded-lg overflow-hidden border border-white/5 bg-slate-950">
+                            <img src={img} alt="Destination landmark" className="w-full h-full object-cover hover:scale-110 transition-transform duration-300" />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
 
                   {/* Day-by-Day Plan */}
@@ -502,7 +519,7 @@ export default function PlanTrip() {
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="flex gap-3">
+                  <div className="flex flex-col sm:flex-row gap-3">
                     <button
                       onClick={handleSaveTrip}
                       disabled={saving}
@@ -515,29 +532,38 @@ export default function PlanTrip() {
                       )}
                     </button>
                     <button
-                      onClick={() => window.print()}
-                      className={`px-4 py-3 rounded-xl font-medium text-sm transition-all border flex items-center gap-2 ${
-                        isDark
-                          ? 'border-white/10 text-slate-300 hover:bg-white/5'
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                      }`}
-                      title="Export or Print Itinerary"
+                      onClick={() => setIsBookingOpen(true)}
+                      className="flex-1 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white flex items-center justify-center gap-2 text-sm font-bold shadow-lg shadow-blue-500/25"
                     >
-                      <Download className="w-4 h-4" />
-                      <span className="hidden sm:inline">Export PDF</span>
+                      <Ticket className="w-4 h-4" />
+                      Book Trip Now
                     </button>
-                    <button
-                      onClick={handleGenerate}
-                      disabled={loading}
-                      className={`px-4 py-3 rounded-xl font-medium text-sm transition-all border ${
-                        isDark
-                          ? 'border-white/10 text-slate-300 hover:bg-white/5'
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                      }`}
-                      title="Regenerate Itinerary"
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => window.print()}
+                        className={`flex-1 px-4 py-3 rounded-xl font-medium text-sm transition-all border flex items-center justify-center gap-2 ${
+                          isDark
+                            ? 'border-white/10 text-slate-300 hover:bg-white/5'
+                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                        title="Export or Print Itinerary"
+                      >
+                        <Download className="w-4 h-4" />
+                        <span className="hidden sm:inline">Export PDF</span>
+                      </button>
+                      <button
+                        onClick={handleGenerate}
+                        disabled={loading}
+                        className={`px-4 py-3 rounded-xl font-medium text-sm transition-all border flex items-center justify-center ${
+                          isDark
+                            ? 'border-white/10 text-slate-300 hover:bg-white/5'
+                            : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                        }`}
+                        title="Regenerate Itinerary"
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -545,6 +571,12 @@ export default function PlanTrip() {
           </div>
         </div>
       </main>
+
+      <BookingModal
+        isOpen={isBookingOpen}
+        trip={itinerary}
+        onClose={() => setIsBookingOpen(false)}
+      />
 
       <Footer />
     </div>
