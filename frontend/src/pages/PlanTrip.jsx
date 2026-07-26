@@ -10,7 +10,7 @@ import {
   Sparkles, MapPin, Calendar, IndianRupee, Compass, Leaf, ChevronRight,
   Sun, Moon as MoonIcon, Utensils, Hotel, Lightbulb, ArrowRight, Save,
   RefreshCw, Mountain, Palmtree, Users, Heart, Backpack, Landmark,
-  Clock, CheckCircle, AlertTriangle, ChevronDown, ChevronUp,
+  Clock, CheckCircle, AlertTriangle, ChevronDown, ChevronUp, Download,
 } from 'lucide-react';
 
 const TRAVEL_STYLES = [
@@ -506,13 +506,25 @@ export default function PlanTrip() {
                     <button
                       onClick={handleSaveTrip}
                       disabled={saving}
-                      className="flex-1 btn-primary flex items-center justify-center gap-2 py-3"
+                      className="flex-1 btn-primary flex items-center justify-center gap-2 py-3 text-sm font-semibold"
                     >
                       {saving ? (
                         <><Loader variant="spinner" size="sm" color="text-white" /> Saving...</>
                       ) : (
                         <><Save className="w-4 h-4" /> Save to Dashboard</>
                       )}
+                    </button>
+                    <button
+                      onClick={() => window.print()}
+                      className={`px-4 py-3 rounded-xl font-medium text-sm transition-all border flex items-center gap-2 ${
+                        isDark
+                          ? 'border-white/10 text-slate-300 hover:bg-white/5'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}
+                      title="Export or Print Itinerary"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span className="hidden sm:inline">Export PDF</span>
                     </button>
                     <button
                       onClick={handleGenerate}
@@ -522,6 +534,7 @@ export default function PlanTrip() {
                           ? 'border-white/10 text-slate-300 hover:bg-white/5'
                           : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                       }`}
+                      title="Regenerate Itinerary"
                     >
                       <RefreshCw className="w-4 h-4" />
                     </button>
