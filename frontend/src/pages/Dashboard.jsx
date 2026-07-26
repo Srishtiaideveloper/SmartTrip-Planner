@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { Loader } from '../components/ui';
 import { useToast } from '../components/ui/Toast';
 import NewTripModal from '../components/NewTripModal';
+import ConfirmDialog from '../components/ConfirmDialog';
+import EditTripModal from '../components/EditTripModal';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { apiGet, apiPost, apiDelete } from '../services/api';
@@ -40,6 +42,7 @@ import {
   Waves,
   Mountain,
   Trash2,
+  Pencil,
   IndianRupee,
 } from 'lucide-react';
 import {
@@ -158,6 +161,9 @@ function Dashboard() {
   const { isDark } = useTheme();
   
   const [isNewTripModalOpen, setIsNewTripModalOpen] = useState(false);
+  const [editingTrip, setEditingTrip] = useState(null);
+  const [deletingTrip, setDeletingTrip] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   // ── API Data State ──
   const [statsData, setStatsData] = useState(null);
@@ -200,20 +206,32 @@ function Dashboard() {
     fetchDashboardData();
   }, [isAuthenticated]);
 
-  // ── Delete a trip ──
-  const handleDeleteTrip = async (tripId) => {
+  // ── Delete a trip (with confirmation dialog) ──
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!deletingTrip) return;
+    setDeleteLoading(true);
     try {
-      await apiDelete(`/trips/${tripId}`);
-      setTrips((prev) => prev.filter((t) => t.id !== tripId));
+      await apiDelete(`/trips/${deletingTrip.id}`);
+      setTrips((prev) => prev.filter((t) => t.id !== deletingTrip.id));
       toast.success('Trip deleted successfully');
     } catch (err) {
       toast.error('Failed to delete trip');
+    } finally {
+      setDeleteLoading(false);
+      setDeletingTrip(null);
     }
-  };
+  }, [deletingTrip, toast]);
 
-  const handleTripCreated = (newTrip) => {
+  // ── Handle trip updated from EditTripModal ──
+  const handleTripUpdated = useCallback((updatedTrip) => {
+    setTrips((prev) =>
+      prev.map((t) => (t.id === updatedTrip.id ? updatedTrip : t))
+    );
+  }, []);
+
+  const handleTripCreated = useCallback((newTrip) => {
     setTrips((prev) => [newTrip, ...prev]);
-  };
+  }, []);
 
   // ── Quick Actions handlers ──
   const quickActions = [
@@ -223,24 +241,23 @@ function Dashboard() {
     { label: 'Settings', icon: Settings, gradient: 'from-slate-500 to-slate-600', action: () => toast.info('Settings coming soon!') },
   ];
 
-  // ── Derived data ──
-  const completedTrips = trips.filter((t) => t.status === 'completed');
-  const upcomingTrips = trips.filter((t) => t.status === 'confirmed' || t.status === 'planning');
-  
-  // Show different trip lists per tab
-  const getDisplayTrips = () => {
+  // ── Derived data (memoized for performance) ──
+  const completedTrips = useMemo(() => trips.filter((t) => t.status === 'completed'), [trips]);
+  const upcomingTrips = useMemo(() => trips.filter((t) => t.status === 'confirmed' || t.status === 'planning'), [trips]);
+
+  const displayTrips = useMemo(() => {
     if (searchQuery) {
+      const q = searchQuery.toLowerCase();
       return trips.filter(
         (t) =>
-          t.destination.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          t.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+          t.destination.toLowerCase().includes(q) ||
+          t.tags.some((tag) => tag.toLowerCase().includes(q))
       );
     }
     if (activeTab === 'trips') return trips;
     if (activeTab === 'sustainability') return trips.filter(t => t.eco_score >= 90);
     return completedTrips;
-  };
-  const displayTrips = getDisplayTrips();
+  }, [trips, searchQuery, activeTab, completedTrips]);
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
@@ -619,7 +636,17 @@ function Dashboard() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleDeleteTrip(trip.id);
+                                setEditingTrip(trip);
+                              }}
+                              className={`p-1.5 rounded-lg transition-all duration-200 opacity-0 group-hover:opacity-100 ${isDark ? 'text-slate-600 hover:text-emerald-400 hover:bg-emerald-500/10' : 'text-slate-400 hover:text-emerald-500 hover:bg-emerald-50'}`}
+                              title="Edit trip"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeletingTrip(trip);
                               }}
                               className={`p-1.5 rounded-lg transition-all duration-200 opacity-0 group-hover:opacity-100 ${isDark ? 'text-slate-600 hover:text-red-400 hover:bg-red-500/10' : 'text-slate-400 hover:text-red-500 hover:bg-red-50'}`}
                               title="Delete trip"
@@ -770,6 +797,24 @@ function Dashboard() {
         isOpen={isNewTripModalOpen} 
         onClose={() => setIsNewTripModalOpen(false)} 
         onTripCreated={handleTripCreated} 
+      />
+
+      <EditTripModal
+        isOpen={!!editingTrip}
+        trip={editingTrip}
+        onClose={() => setEditingTrip(null)}
+        onTripUpdated={handleTripUpdated}
+      />
+
+      <ConfirmDialog
+        isOpen={!!deletingTrip}
+        title="Delete Trip"
+        message={`Are you sure you want to delete your trip to ${deletingTrip?.destination || 'this destination'}? This action cannot be undone.`}
+        confirmLabel="Delete Trip"
+        variant="danger"
+        loading={deleteLoading}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setDeletingTrip(null)}
       />
     </div>
   );
