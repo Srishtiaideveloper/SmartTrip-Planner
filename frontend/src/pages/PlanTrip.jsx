@@ -344,9 +344,17 @@ export default function PlanTrip() {
                   <div className="glass-card p-6">
                     <div className="flex items-start justify-between mb-4">
                       <div>
-                        <h2 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                          {itinerary.destination || destination}
-                        </h2>
+                        <div className="flex items-center gap-2 mb-1">
+                          <h2 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            {itinerary.destination || destination}
+                          </h2>
+                          {itinerary._ai_provider && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[11px] font-semibold text-cyan-400 flex items-center gap-1">
+                              <Sparkles className="w-3 h-3" />
+                              {itinerary._ai_provider}
+                            </span>
+                          )}
+                        </div>
                         <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                           {itinerary.duration} • {itinerary.budget_summary?.total || `₹${budget}`}
                         </p>

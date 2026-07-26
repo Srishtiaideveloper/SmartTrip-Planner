@@ -1,12 +1,13 @@
 """
 AI Service — Multi-Model Fallback System for SmartTrip Planner.
 
-Strategy:
-  1. Try Gemini models (gemini-2.0-flash → gemini-2.0-flash-lite → gemini-flash-latest)
-  2. Fallback to Hugging Face Inference API (free, no key needed)
-  3. Ultimate fallback: Smart template-based itinerary generator (always works, offline)
+Strategy Chain:
+  1. Google Gemini API (gemini-2.0-flash → gemini-2.0-flash-lite → gemini-flash-latest)
+  2. Ollama Local LLM (llama3.2 / mistral / deepseek running on http://localhost:11434)
+  3. Hugging Face Inference API (free, open-source models)
+  4. Ultimate fallback: Smart template-based itinerary generator (offline, zero failure)
 
-This ensures the AI feature NEVER fails for the user.
+This guarantees the AI feature NEVER fails for the user under any network or API limit condition.
 """
 
 import json
@@ -126,6 +127,46 @@ async def _try_gemini(prompt: str) -> dict | None:
                 return result
         except Exception as e:
             print(f"[AI Fallback] Gemini {model_name} failed: {e}")
+            continue
+
+    return None
+
+
+# ── Strategy 2: Ollama Local LLM (free, offline, local) ──────────────────────
+
+async def _try_ollama(prompt: str) -> dict | None:
+    """
+    Try local Ollama server if running on http://localhost:11434.
+    Supports llama3.2, llama3, mistral, gemma2, and deepseek-r1.
+    """
+    OLLAMA_MODELS = ["llama3.2", "llama3", "mistral", "gemma2", "deepseek-r1"]
+
+    for model in OLLAMA_MODELS:
+        try:
+            url = "http://localhost:11434/api/generate"
+            payload = json.dumps({
+                "model": model,
+                "prompt": f"{SYSTEM_PROMPT}\n\n{prompt}",
+                "stream": False,
+                "format": "json",
+            }).encode()
+
+            req = urllib.request.Request(
+                url, data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            # Short 3-second timeout so non-running Ollama won't delay the chain
+            resp = urllib.request.urlopen(req, timeout=3)
+            data = json.loads(resp.read())
+            response_text = data.get("response", "").strip()
+
+            result = _parse_json(response_text)
+            if result:
+                result["_ai_provider"] = f"Ollama Local AI ({model})"
+                return result
+        except Exception:
+            # Silence connection errors when Ollama service is not running locally
             continue
 
     return None
@@ -433,14 +474,21 @@ async def generate_itinerary(
         print(f"[AI] [OK] Success with {result.get('_ai_provider', 'Gemini')}")
         return result
 
-    # Strategy 2: Hugging Face
-    print("[AI] Gemini unavailable, trying Hugging Face...")
+    # Strategy 2: Ollama Local AI
+    print("[AI] Gemini unavailable or rate-limited. Checking Ollama Local AI (http://localhost:11434)...")
+    result = await _try_ollama(prompt)
+    if result:
+        print(f"[AI] [OK] Success with {result.get('_ai_provider', 'Ollama')}")
+        return result
+
+    # Strategy 3: Hugging Face
+    print("[AI] Ollama unavailable, trying Hugging Face...")
     result = await _try_huggingface(prompt)
     if result:
         print(f"[AI] [OK] Success with {result.get('_ai_provider', 'HuggingFace')}")
         return result
 
-    # Strategy 3: Template engine (always works)
+    # Strategy 4: Template engine (always works)
     print("[AI] Using smart template engine (offline fallback)...")
     result = _generate_template_itinerary(destination, duration, budget, travel_style, eco_focus)
     print(f"[AI] [OK] Template itinerary generated for {destination}")
