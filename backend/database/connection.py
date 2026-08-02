@@ -38,9 +38,12 @@ def get_engine():
         print("[OK] Connected to PostgreSQL (Supabase)")
         return pg_engine
     except Exception as e:
-        print(f"[!] PostgreSQL connection failed ({type(e).__name__}). Falling back to local SQLite database (smarttrip.db)")
-        sqlite_url = "sqlite:///./smarttrip.db"
-        return create_engine(sqlite_url, connect_args={"check_same_thread": False})
+        print(f"[!] PostgreSQL connection failed ({type(e).__name__}). Falling back to SQLite database.")
+        try:
+            sqlite_url = "sqlite:////tmp/smarttrip.db"
+            return create_engine(sqlite_url, connect_args={"check_same_thread": False})
+        except Exception:
+            return create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
 
 
 # ── Engine ─────────────────────────────────────────────────────────────────────

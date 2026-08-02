@@ -35,6 +35,6 @@ DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 import urllib.parse
 
 _encoded_password = urllib.parse.quote(DB_PASSWORD, safe="")
-DATABASE_URL = (
+DATABASE_URL = os.getenv("DATABASE_URL") or (
     f"postgresql://{DB_USER}:{_encoded_password}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 )
