@@ -4,7 +4,7 @@
  * to the FastAPI backend.
  */
 
-const BASE_URL = '/api';
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '') + '/api';
 
 /**
  * Get the stored JWT token from localStorage.

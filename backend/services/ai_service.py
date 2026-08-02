@@ -51,7 +51,9 @@ RULES:
 
 # ── Prompt Template ───────────────────────────────────────────────────────────
 
-ITINERARY_PROMPT = """Create a detailed {duration}-day travel itinerary for {destination}, India.
+ITINERARY_PROMPT = """Create a VERY DETAILED {duration}-day travel itinerary for {destination}, India.
+
+IMPORTANT: You MUST mention SPECIFIC REAL place names, temple names, restaurant names, market names, and dish names that actually exist in {destination}. Do NOT use generic descriptions.
 
 TRAVELER PREFERENCES:
 - Budget: ₹{budget}
@@ -73,31 +75,61 @@ Respond in this EXACT JSON format:
   "eco_score": <number 0-100>,
   "highlights": ["highlight1", "highlight2", "highlight3"],
   "tags": ["tag1", "tag2", "tag3"],
+  "famous_places": [
+    {{
+      "name": "Specific real landmark/temple/monument name in {destination}",
+      "type": "Temple/Fort/Beach/Museum/Park/Market",
+      "description": "Why it is famous and what to see there (2-3 sentences)",
+      "entry_fee": "₹... or Free",
+      "best_time": "Morning/Evening/All day"
+    }}
+  ],
+  "famous_food": [
+    {{
+      "dish": "Specific local dish name",
+      "where_to_eat": "Specific real restaurant/stall/area name in {destination}",
+      "price_range": "₹...",
+      "description": "What makes this dish special"
+    }}
+  ],
+  "shopping": [
+    {{
+      "market": "Specific real market/bazaar/shop name in {destination}",
+      "what_to_buy": "What this market is famous for",
+      "price_range": "₹...",
+      "tip": "Bargaining or timing tip"
+    }}
+  ],
+  "local_tips": [
+    "Specific practical tip about transport/safety/timing/culture in {destination}"
+  ],
   "daily_plan": [
     {{
       "day": 1,
-      "title": "Day title",
+      "title": "Day title with specific area/attraction name",
       "activities": [
         {{
           "time": "Morning/Afternoon/Evening",
-          "activity": "Activity description",
-          "location": "Place name",
+          "activity": "Detailed activity with SPECIFIC real place names, what to see/do there",
+          "location": "Exact real place/landmark name",
           "cost": "₹..."
         }}
       ],
       "meals": {{
-        "breakfast": "Local food suggestion + where",
-        "lunch": "Local food suggestion + where",
-        "dinner": "Local food suggestion + where"
+        "breakfast": "Specific dish name at specific restaurant/area — e.g. 'Poha & Jalebi at Sarafa Bazaar'",
+        "lunch": "Specific dish name at specific restaurant/area",
+        "dinner": "Specific dish name at specific restaurant/area"
       }},
-      "accommodation": "Eco-friendly stay suggestion",
+      "accommodation": "Specific real hotel/homestay name with area — e.g. 'Zostel Varanasi, Assi Ghat area (₹800/night)'",
       "eco_tip": "Sustainability tip for the day",
       "daily_cost": "₹..."
     }}
   ],
   "packing_tips": ["tip1", "tip2", "tip3"],
   "sustainability_tips": ["tip1", "tip2", "tip3"],
-  "best_time_to_visit": "Month/Season"
+  "best_time_to_visit": "Month/Season",
+  "latitude": <latitude of {destination} as number>,
+  "longitude": <longitude of {destination} as number>
 }}"""
 
 
@@ -292,6 +324,139 @@ DESTINATION_DATA = {
         ],
         "eco_tips": ["Choose solar-powered houseboats over diesel ones", "Buy from fair-trade spice shops", "Use KSRTC buses for intercity travel"],
         "best_time": "September–March",
+    },
+    "Gujarat": {
+        "highlights": ["Statue of Unity tour", "Gir Forest Asiatic Lion safari", "Sabarmati Ashram visit", "Laxmi Vilas Palace Tour"],
+        "tags": ["Heritage", "Wildlife", "Culture"],
+        "foods": {"breakfast": "Fafda and Jalebi at Chandravilas", "lunch": "Authentic Gujarati Thali at Gordhan Thal", "dinner": "Khandvi and Dhokla at local heritage house"},
+        "stays": ["Eco-resort in Rann of Kutch", "Heritage hotel in Ahmedabad", "Forest lodge in Gir"],
+        "activities_pool": [
+            {"time": "Morning", "activity": "Lion Safari at Gir National Park (eco-vehicle)", "location": "Sasan Gir", "cost": "₹800"},
+            {"time": "Morning", "activity": "Heritage walk in Old Ahmedabad pols (UNESCO)", "location": "Ahmedabad", "cost": "₹150"},
+            {"time": "Morning", "activity": "Visit Sabarmati Ashram (home of Mahatma Gandhi)", "location": "Sabarmati", "cost": "Free"},
+            {"time": "Afternoon", "activity": "Visit Adalaj Stepwell (historic architecture)", "location": "Gandhinagar", "cost": "₹50"},
+            {"time": "Afternoon", "activity": "Excursion to Statue of Unity (world's tallest)", "location": "Kevadia", "cost": "₹380"},
+            {"time": "Afternoon", "activity": "Explore Sun Temple of Modhera", "location": "Modhera", "cost": "₹100"},
+            {"time": "Evening", "activity": "Sunset over Rann of Kutch white desert", "location": "Kutch", "cost": "Free"},
+            {"time": "Evening", "activity": "Shop for Patola silk at local weavers market", "location": "Patan", "cost": "₹200"},
+            {"time": "Evening", "activity": "Stroll around Kankaria Lake and try local snacks", "location": "Ahmedabad", "cost": "₹100"},
+        ],
+        "eco_tips": ["Carry a water canteen — Rann of Kutch is plastic-controlled", "Hire local registered guides in Gir Forest", "Buy handloom textiles directly from weavers"],
+        "best_time": "November–March"
+    },
+    "West Bengal": {
+        "highlights": ["Victoria Memorial colonial walk", "Darjeeling Himalayan Railway (Toy Train)", "Sundarbans tiger reserve boat cruise"],
+        "tags": ["Culture", "Hills", "Wildlife"],
+        "foods": {"breakfast": "Luchi Alur Dom at local Kolkata cabin", "lunch": "Maach Bhaat (traditional fish meal) at Bhojohori Manna", "dinner": "Rosogolla and Sondesh at Balaram Mullick"},
+        "stays": ["Heritage mansion in North Kolkata", "Tea estate retreat in Darjeeling", "Eco-resort in Sundarbans"],
+        "activities_pool": [
+            {"time": "Morning", "activity": "Sunrise walk around Victoria Memorial", "location": "Kolkata", "cost": "Free"},
+            {"time": "Morning", "activity": "Toy Train ride through Himalayan foothills", "location": "Darjeeling", "cost": "₹500"},
+            {"time": "Morning", "activity": "Explore Howrah Bridge and local flower bazaar", "location": "Mullick Ghat", "cost": "Free"},
+            {"time": "Afternoon", "activity": "Visit Indian Museum (oldest museum in Asia)", "location": "Kolkata", "cost": "₹150"},
+            {"time": "Afternoon", "activity": "Trek through organic Darjeeling tea plantations", "location": "Happy Valley", "cost": "₹100"},
+            {"time": "Afternoon", "activity": "Explore clay modeling artists village of Kumartuli", "location": "Kumartuli", "cost": "Free"},
+            {"time": "Evening", "activity": "Sundarbans mangrove boat cruise at sunset", "location": "Sajnekhali", "cost": "₹400"},
+            {"time": "Evening", "activity": "Indulge in famous local sweets and street food", "location": "Park Street", "cost": "₹300"},
+            {"time": "Evening", "activity": "Ferry crossing on Hooghly river", "location": "Princep Ghat", "cost": "₹50"},
+        ],
+        "eco_tips": ["Use local hand-pulled rickshaws or Kolkata metro", "Support local tea pickers in Darjeeling", "Keep Sundarbans clean — carry zero plastic"],
+        "best_time": "October–March"
+    },
+    "Assam": {
+        "highlights": ["Kaziranga one-horned rhino safari", "Tea estate heritage walk", "Majuli river island cruise"],
+        "tags": ["Wildlife", "Nature", "River"],
+        "foods": {"breakfast": "Jolpan (traditional rice cereal) with curd", "lunch": "Assamese thali with duck curry at Paradise Chowk", "dinner": "Aloo Pitika and local bamboo shoot delicacies"},
+        "stays": ["Eco-lodge near Kaziranga", "Himalayan tea bungalow", "Bamboo cottage in Majuli"],
+        "activities_pool": [
+            {"time": "Morning", "activity": "Kaziranga wildlife safari (check for one-horned rhino)", "location": "Kaziranga", "cost": "₹750"},
+            {"time": "Morning", "activity": "Boat cruise to Peacock Island & Umananda Temple", "location": "Guwahati", "cost": "₹200"},
+            {"time": "Morning", "activity": "Visit Kamakhya Temple (sacred hill shrine)", "location": "Guwahati", "cost": "Free"},
+            {"time": "Afternoon", "activity": "Walk through tea estate with picking demonstration", "location": "Jorhat", "cost": "₹150"},
+            {"time": "Afternoon", "activity": "Ferry ride to Majuli Island (largest river island)", "location": "Brahmaputra River", "cost": "₹100"},
+            {"time": "Afternoon", "activity": "Mask-making workshop with local tribal artisans", "location": "Majuli", "cost": "₹300"},
+            {"time": "Evening", "activity": "Sunset cruise on Brahmaputra river", "location": "Guwahati", "cost": "₹500"},
+            {"time": "Evening", "activity": "Bihu dance performance and local dinner", "location": "Cultural Hall", "cost": "₹400"},
+            {"time": "Evening", "activity": "Shop for Assamese Eri and Muga silk sarees", "location": "Sualkuchi", "cost": "₹200"},
+        ],
+        "eco_tips": ["Do not disturb wildlife — stay strictly inside safari tracks", "Support handloom weavers of Sualkuchi", "Use public ferry services in Guwahati"],
+        "best_time": "November–April"
+    },
+    "Uttarakhand": {
+        "highlights": ["Rishikesh Ganga Aarti", "Valley of Flowers trek", "Nainital Lake boat ride", "Kedarnath ancient temple"],
+        "tags": ["Spiritual", "Hills", "Adventure"],
+        "foods": {"breakfast": "Aloo Puri with lassi at Chotiwala", "lunch": "Kumaoni thali with Gahat dal and Bhaang ki Chutney", "dinner": "Garhwali chainsoo with hot local rice"},
+        "stays": ["Yoga ashram along Ganga", "Eco-homestay in Nainital", "Mountain cabin in Auli"],
+        "activities_pool": [
+            {"time": "Morning", "activity": "Yoga session at sunrise along the Ganges", "location": "Rishikesh", "cost": "Free"},
+            {"time": "Morning", "activity": "Trek to Neer Garh waterfall", "location": "Rishikesh", "cost": "Free"},
+            {"time": "Morning", "activity": "Cable car ride to Snow View Point", "location": "Nainital", "cost": "₹250"},
+            {"time": "Afternoon", "activity": "Explore Laxman Jhula and Beatles Ashram", "location": "Rishikesh", "cost": "₹150"},
+            {"time": "Afternoon", "activity": "Boat ride on Naini Lake", "location": "Nainital", "cost": "₹200"},
+            {"time": "Afternoon", "activity": "Visit Jim Corbett museum and eco-trails", "location": "Ramnagar", "cost": "₹100"},
+            {"time": "Evening", "activity": "Evening Ganga Aarti ceremony at Triveni Ghat", "location": "Rishikesh", "cost": "Free"},
+            {"time": "Evening", "activity": "Traditional dinner overlooking the lake", "location": "Mall Road Nainital", "cost": "₹400"},
+            {"time": "Evening", "activity": "Shop for local wooden crafts and woolens", "location": "Bazaar", "cost": "₹200"},
+        ],
+        "eco_tips": ["Uttarakhand is highly eco-sensitive — bring back all your plastic", "Use shared local jeeps for hill travel", "Stay in local homestays to benefit mountain communities"],
+        "best_time": "March–June or October–December"
+    },
+    "Punjab": {
+        "highlights": ["Golden Temple sacred visit", "Wagah Border retreat ceremony", "Jallianwala Bagh history"],
+        "tags": ["Spiritual", "History", "Food"],
+        "foods": {"breakfast": "Amritsari Kulcha with Chole and Butter", "lunch": "Sarson ka Saag and Makki ki Roti with Lassi", "dinner": "Butter chicken and Tandoori Roti at Kesar Da Dhaba"},
+        "stays": ["Heritage farm stay", "Guesthouse near Golden Temple", "Organic farm homestay"],
+        "activities_pool": [
+            {"time": "Morning", "activity": "Join voluntary community kitchen service (Langar) at Golden Temple", "location": "Amritsar", "cost": "Free"},
+            {"time": "Morning", "activity": "Quiet meditation at Golden Temple shrine", "location": "Amritsar", "cost": "Free"},
+            {"time": "Morning", "activity": "Visit Jallianwala Bagh memorial", "location": "Amritsar", "cost": "Free"},
+            {"time": "Afternoon", "activity": "Explore Maharaja Ranjit Singh Museum", "location": "Amritsar", "cost": "₹50"},
+            {"time": "Afternoon", "activity": "Wagah Border beat-the-retreat ceremony", "location": "Attari-Wagah", "cost": "Free"},
+            {"time": "Afternoon", "activity": "Visit partition museum", "location": "Amritsar", "cost": "₹20"},
+            {"time": "Evening", "activity": "Walk through Amritsar heritage street and shop for Phulkari", "location": "Amritsar", "cost": "₹200"},
+            {"time": "Evening", "activity": "Traditional dinner at Kesar Da Dhaba", "location": "Amritsar", "cost": "₹300"},
+            {"time": "Evening", "activity": "Attend the sacred night Palki Sahib ceremony", "location": "Golden Temple", "cost": "Free"},
+        ],
+        "eco_tips": ["Respect temple dress code and head covering requirements", "Carry your own bag for shoes at the Golden Temple", "Support organic farm tourism stays"],
+        "best_time": "October–March"
+    },
+    "Tamil Nadu": {
+        "highlights": ["Madurai Meenakshi Temple tour", "Ooty tea garden trek", "Mahabalipuram UNESCO shore temple"],
+        "tags": ["Temples", "Hills", "Heritage"],
+        "foods": {"breakfast": "Ghee Roast Dosa with Sambhar at Saravana Bhavan", "lunch": "Chettinad meals served on banana leaf", "dinner": "Idli and Vada with filter coffee"},
+        "stays": ["Temple town heritage guesthouse", "Eco-resort in Nilgiri Hills", "Beach resort in Mahabalipuram"],
+        "activities_pool": [
+            {"time": "Morning", "activity": "Explore Shore Temple and monolithic rock-cut shrines", "location": "Mahabalipuram", "cost": "₹40"},
+            {"time": "Morning", "activity": "Visit Meenakshi Amman Temple and its Thousand Pillar Hall", "location": "Madurai", "cost": "Free"},
+            {"time": "Morning", "activity": "Trek through Doddabetta peak and Ooty Botanical Gardens", "location": "Ooty", "cost": "₹50"},
+            {"time": "Afternoon", "activity": "Traditional weaving workshop for Kanchipuram silk", "location": "Kanchipuram", "cost": "Free"},
+            {"time": "Afternoon", "activity": "Boat ride in Ooty Lake", "location": "Ooty", "cost": "₹150"},
+            {"time": "Afternoon", "activity": "Visit Brihadeeswarar Temple (Chola Architecture)", "location": "Thanjavur", "cost": "Free"},
+            {"time": "Evening", "activity": "Sunset walk along Mahabalipuram beach", "location": "Mahabalipuram", "cost": "Free"},
+            {"time": "Evening", "activity": "Chettinad cooking demonstration and dinner", "location": "Karaikudi", "cost": "₹500"},
+            {"time": "Evening", "activity": "Shop for bronze idols and local crafts", "location": "Thanjavur", "cost": "₹200"},
+        ],
+        "eco_tips": ["Avoid using leather items inside temple inner sanctums", "Support local spice gardens and coffee growers in Nilgiris", "Choose train travel for the scenic Ooty Mountain Railway"],
+        "best_time": "October–March"
+    },
+    "Karnataka": {
+        "highlights": ["Mysore Palace royal walk", "Coorg coffee estate plantation walk", "Hampi UNESCO ruins"],
+        "tags": ["Heritage", "Nature", "Palaces"],
+        "foods": {"breakfast": "Mysore Masala Dosa with filter coffee at Mylari", "lunch": "Traditional Coorg Pandi curry or vegetarian thali", "dinner": "Bisi Bele Bath and local sweets"},
+        "stays": ["Heritage palace hotel in Mysore", "Coffee estate homestay in Coorg", "Boulder view river resort in Hampi"],
+        "activities_pool": [
+            {"time": "Morning", "activity": "Sunrise walk around Hampi Vijayanagara ruins", "location": "Hampi", "cost": "₹40"},
+            {"time": "Morning", "activity": "Mysore Palace morning architectural walk", "location": "Mysore", "cost": "₹100"},
+            {"time": "Morning", "activity": "Trek to Abbey Falls through coffee plantation", "location": "Coorg", "cost": "₹50"},
+            {"time": "Afternoon", "activity": "Visit Chamundi Hills and Nandi Statue", "location": "Mysore", "cost": "Free"},
+            {"time": "Afternoon", "activity": "Explore Hampi Stone Chariot and Virupaksha Temple", "location": "Hampi", "cost": "₹50"},
+            {"time": "Afternoon", "activity": "Coracle boat ride on Tungabhadra river", "location": "Hampi", "cost": "₹200"},
+            {"time": "Evening", "activity": "Sunset view from Hemakuta hill", "location": "Hampi", "cost": "Free"},
+            {"time": "Evening", "activity": "Watch Mysore Palace lit up (Sundays & holidays)", "location": "Mysore", "cost": "Free"},
+            {"time": "Evening", "activity": "Shop for sandalwood items and Mysore Silk", "location": "Government Emporium", "cost": "₹200"},
+        ],
+        "eco_tips": ["Do not climb on fragile heritage pillars in Hampi", "Support eco-certified coffee growers in Coorg", "Use local eco-friendly auto rickshaws for Hampi tours"],
+        "best_time": "October–March"
     },
 }
 

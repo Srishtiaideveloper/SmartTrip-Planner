@@ -3,6 +3,8 @@ node_modules/
 
 # Environment variables
 .env
+frontend/.env
+backend/.env
 
 # OS files
 .DS_Store
@@ -19,9 +21,11 @@ __pycache__/
 
 # Python virtual environment
 backend/venv/
+venv/
 
-# Backend environment variables
-backend/.env
+# Database files (local SQLite)
+*.db
+backend/smarttrip.db
 
 # Logs
 logs/
@@ -30,9 +34,22 @@ logs/
 .AppleDouble
 .LSOverride
 
+# Generated report files & diagrams (keep locally only)
+*.docx
+fig_*.png
+create_diagrams.py
+create_workflow_diagram.py
+create_report.py
+generate_report.py
+
+# Personal / non-project files
+cv_text.txt
+sop_text.txt
+generate_portfolio_*.py
+Srishti_Bisht_Portfolio.*
+
 # Submission artifacts (keep locally, don't push to GitHub)
 *.pdf
 *.zip
-W7_AIFeatureDemo_*.pdf
-W8_FrontendCompletion_*.pdf
+W*_*.pdf
 Week*_Submission_*.zip

@@ -64,14 +64,13 @@ def startup_event():
 
 
 # ── CORS Middleware ───────────────────────────────────────────────────────────
+# Supports comma-separated FRONTEND_ORIGIN for multiple production domains
+_cors_origins = [o.strip() for o in FRONTEND_ORIGIN.split(",") if o.strip()]
+_cors_origins += ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        FRONTEND_ORIGIN,
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

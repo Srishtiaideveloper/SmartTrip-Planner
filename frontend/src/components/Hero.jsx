@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Play, MapPin, Shield, Leaf, Mountain, Palmtree, Compass } from 'lucide-react';
+import ServiceHub from './ServiceHub';
 
 /* ─── Floating Destination Badges ─── */
 const destinations = [
@@ -87,23 +88,8 @@ function Hero() {
             Our AI creates personalized itineraries that balance adventure with sustainability.
           </p>
 
-          {/* CTA Buttons */}
-          <div className="animate-fade-in-up animate-delay-300 flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
-            <Link
-              to="/dashboard"
-              className="group btn-primary flex items-center gap-2 text-base px-8 py-4"
-            >
-              Start Planning
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
-            </Link>
-            <Link
-              to="/destinations"
-              className="group btn-secondary flex items-center gap-2 text-base px-8 py-4"
-            >
-              <Compass className="w-4 h-4" />
-              Explore Destinations
-            </Link>
-          </div>
+          {/* MakeMyTrip-style Multi-Service Hub */}
+          <ServiceHub />
 
           {/* Stats Bar */}
           <div className="animate-fade-in-up animate-delay-500 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 max-w-3xl mx-auto">

@@ -1,0 +1,22 @@
+# SmartTrip Planner — Render Infrastructure-as-Code
+# Deploy backend as a Python web service on Render
+
+services:
+  - type: web
+    name: smarttrip-api
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: cd backend && pip install -r requirements.txt
+    startCommand: cd backend && uvicorn server:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.11
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: 1440
+      - key: PORT
+        value: 8000

@@ -1,198 +1,206 @@
+import { useState, useEffect } from 'react';
+
 /**
- * Centralized Destination Real Images & Summary Service.
- * Provides high-resolution real photos and rich descriptions for any destination.
+ * Destination Images Service — Real & Genuine Photos.
+ * Provides high-resolution destination photos dynamically from Wikipedia Commons and Unsplash Source API.
  */
 
-const REAL_DESTINATION_DATA = {
-  varanasi: {
-    name: 'Varanasi',
-    title: 'Varanasi, Uttar Pradesh',
-    description: 'One of the world\'s oldest living cities. Experience spiritual boat rides along the sacred Ganges river, mesmerising evening Ganga Aarti ceremonies at Dashashwamedh Ghat, and ancient temple walks.',
-    images: [
-      'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?w=1000&auto=format&fit=crop&q=80', // Varanasi Ghats
-      'https://images.unsplash.com/photo-1571536802807-30451e3955d8?w=1000&auto=format&fit=crop&q=80', // Ganga Aarti Ceremony
-      'https://images.unsplash.com/photo-1567157577867-05ccb1388e66?w=1000&auto=format&fit=crop&q=80', // Sunset Boat Ride
-    ],
-  },
-  goa: {
-    name: 'Goa',
-    title: 'Goa Beaches & Heritage',
-    description: 'Experience the perfect blend of sun-kissed golden beaches, UNESCO Portuguese heritage architecture in Fontainhas, vibrant spice plantations, and sustainable eco-cottages.',
-    images: [
-      'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=1000&auto=format&fit=crop&q=80', // Goa Palolem Beach
-      'https://images.unsplash.com/photo-1548013146-72479768bada?w=1000&auto=format&fit=crop&q=80', // Fontainhas Panjim
-      'https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?w=1000&auto=format&fit=crop&q=80', // Beach Shack Sunset
-    ],
-  },
-  manali: {
-    name: 'Manali',
-    title: 'Manali, Himachal Pradesh',
-    description: 'Nestled in the breathtaking Himalayas of Himachal Pradesh, Manali offers pine-forested valley treks, solar-powered eco-cottages, Jogini Waterfalls, and snow-capped Solang adventure trails.',
-    images: [
-      'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=1000&auto=format&fit=crop&q=80', // Manali Snow Mountains
-      'https://images.unsplash.com/photo-1597074866923-dc0589150358?w=1000&auto=format&fit=crop&q=80', // Pine Valley
-      'https://images.unsplash.com/photo-1605649487212-47bdab064df7?w=1000&auto=format&fit=crop&q=80', // Solang Valley Stream
-    ],
-  },
-  jaipur: {
-    name: 'Jaipur',
-    title: 'Jaipur, Rajasthan',
-    description: 'Discover the regal Pink City of Rajasthan. Home to iconic Hawa Mahal, majestic Amber Fort overlooking Maota Lake, traditional Rajasthani block printing workshops, and royal havelis.',
-    images: [
-      'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=1000&auto=format&fit=crop&q=80', // Hawa Mahal Palace
-      'https://images.unsplash.com/photo-1599661046289-e31897846e41?w=1000&auto=format&fit=crop&q=80', // Amber Fort
-      'https://images.unsplash.com/photo-1603201667141-5a2d4c673378?w=1000&auto=format&fit=crop&q=80', // Nahargarh Sunset View
-    ],
-  },
-  kerala: {
-    name: 'Kerala',
-    title: 'Kerala Backwaters & Munnar',
-    description: 'Known as God\'s Own Country. Glide through serene backwaters on solar-powered houseboats in Alleppey, trek through lush tea estates in Munnar, and experience authentic Ayurveda.',
-    images: [
-      'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=1000&auto=format&fit=crop&q=80', // Alleppey Houseboat
-      'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?w=1000&auto=format&fit=crop&q=80', // Munnar Tea Gardens
-      'https://images.unsplash.com/photo-1506461883276-594a12b11cf3?w=1000&auto=format&fit=crop&q=80', // Fort Kochi Palms
-    ],
-  },
-  ladakh: {
-    name: 'Ladakh',
-    title: 'Ladakh, Jammu & Kashmir',
-    description: 'A high-altitude mountain desert paradise featuring crystal-clear turquoise Pangong Tso Lake, dramatic Khardung La mountain pass, and ancient Buddhist monasteries.',
-    images: [
-      'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?w=1000&auto=format&fit=crop&q=80', // Pangong Lake
-      'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1000&auto=format&fit=crop&q=80', // Himalayan Pass
-      'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=1000&auto=format&fit=crop&q=80', // Nubra Valley
-    ],
-  },
-  agra: {
-    name: 'Agra',
-    title: 'Agra & Taj Mahal, UP',
-    description: 'Home to the world-famous Taj Mahal, a UNESCO World Heritage site and monument of love, alongside historic Agra Fort and Mehtab Bagh gardens.',
-    images: [
-      'https://images.unsplash.com/photo-1564507592333-c60657eea523?w=1000&auto=format&fit=crop&q=80', // Taj Mahal Agra
-      'https://images.unsplash.com/photo-1548013146-72479768bada?w=1000&auto=format&fit=crop&q=80', // Agra Fort
-    ],
-  },
-  kashmir: {
-    name: 'Kashmir',
-    title: 'Srinagar & Gulmarg, Kashmir',
-    description: 'Experience Paradise on Earth with traditional wooden Shikara rides on Dal Lake, houseboats, alpine meadows in Gulmarg, and snow-draped mountains.',
-    images: [
-      'https://images.unsplash.com/photo-1595815771614-ade9d652a65d?w=1000&auto=format&fit=crop&q=80', // Dal Lake Shikara
-      'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=1000&auto=format&fit=crop&q=80', // Gulmarg Valley
-    ],
-  },
-  mumbai: {
-    name: 'Mumbai',
-    title: 'Mumbai, Maharashtra',
-    description: 'India\'s bustling coastal financial capital. Features historic Gateway of India, Colonial Victorian architecture, Marine Drive, and vibrant local markets.',
-    images: [
-      'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=1000&auto=format&fit=crop&q=80', // Gateway of India
-      'https://images.unsplash.com/photo-1562979314-bee7453e911c?w=1000&auto=format&fit=crop&q=80', // Marine Drive Skyline
-    ],
-  },
-  delhi: {
-    name: 'Delhi',
-    title: 'Delhi Capital City',
-    description: 'A rich tapestry of history and modernity. Explore iconic India Gate, ancient Qutub Minar, Red Fort, and historic street food walks in Chandni Chowk.',
-    images: [
-      'https://images.unsplash.com/photo-1587474260584-136574528ed5?w=1000&auto=format&fit=crop&q=80', // India Gate
-      'https://images.unsplash.com/photo-1592639296346-560c37a0f711?w=1000&auto=format&fit=crop&q=80', // Qutub Minar
-    ],
-  },
-  udaipur: {
-    name: 'Udaipur',
-    title: 'Udaipur, Rajasthan',
-    description: 'The City of Lakes. Famed for romantic Lake Pichola boat cruises, marble City Palace complexes, Jag Mandir island, and heritage sunset viewpoints.',
-    images: [
-      'https://images.unsplash.com/photo-1615837136849-0951b07256c6?w=1000&auto=format&fit=crop&q=80', // Lake Pichola Palace
-      'https://images.unsplash.com/photo-1599661046289-e31897846e41?w=1000&auto=format&fit=crop&q=80', // City Palace
-    ],
-  },
-  rishikesh: {
-    name: 'Rishikesh',
-    title: 'Rishikesh & Haridwar, Uttarakhand',
-    description: 'The Yoga Capital of the World along the holy Ganges river. Features Laxman Jhula suspension bridge, white-water river rafting, and evening Ganga Aarti.',
-    images: [
-      'https://images.unsplash.com/photo-1609137144813-7d9921338f24?w=1000&auto=format&fit=crop&q=80', // Laxman Jhula Rishikesh
-      'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?w=1000&auto=format&fit=crop&q=80', // Ganges River
-    ],
-  },
-  darjeeling: {
-    name: 'Darjeeling',
-    title: 'Darjeeling & Sikkim',
-    description: 'Famed for emerald-green tea gardens, UNESCO Himalayan Toy Train, stunning Tiger Hill sunrise views over Mount Kanchenjunga, and Buddhist monasteries.',
-    images: [
-      'https://images.unsplash.com/photo-1544735716-392fe2489ffa?w=1000&auto=format&fit=crop&q=80', // Darjeeling Tea Gardens
-      'https://images.unsplash.com/photo-1597074866923-dc0589150358?w=1000&auto=format&fit=crop&q=80', // Himalayan Peak
-    ],
-  },
-  paris: {
-    name: 'Paris',
-    title: 'Paris, France',
-    description: 'The City of Light. Iconic Eiffel Tower views, Louvre museum art, Seine river cruises, and charming Parisian cafe culture.',
-    images: [
-      'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=1000&auto=format&fit=crop&q=80', // Eiffel Tower
-    ],
-  },
-  tokyo: {
-    name: 'Tokyo',
-    title: 'Tokyo, Japan',
-    description: 'A futuristic metropolis blending neon skyscrapers, historic Senso-ji temples, Shibuya Crossing, and world-class culinary experiences.',
-    images: [
-      'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=1000&auto=format&fit=crop&q=80', // Tokyo Tower
-    ],
-  },
-  uttarakhand: {
-    name: 'Uttarakhand',
-    title: 'Uttarakhand Devbhumi',
-    description: 'Devbhumi Uttarakhand. Home to towering snow peaks, scenic hill stations like Mussoorie and Nainital, holy Ganga sites in Rishikesh & Haridwar, and Jim Corbett wildlife trails.',
-    images: [
-      'https://images.unsplash.com/photo-1548013146-72479768bada?w=1000&auto=format&fit=crop&q=80', // Rishikesh Ganga
-      'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=1000&auto=format&fit=crop&q=80', // Himalayas Uttarakhand
-      'https://images.unsplash.com/photo-1597074866923-dc0589150358?w=1000&auto=format&fit=crop&q=80', // Valley Scenic
-    ],
-  },
+// In-memory cache to store fetched image lists per destination
+const imageCache = {};
+const descriptionCache = {};
+
+// Curated high-resolution genuine photos for famous destinations
+const CURATED_DESTINATIONS = {
+  varanasi: [
+    'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?w=1000&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1571536802807-30451e3955d8?w=1000&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1567157577867-05ccb1388e66?w=1000&auto=format&fit=crop&q=80',
+  ],
+  goa: [
+    'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=1000&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1548013146-72479768bada?w=1000&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?w=1000&auto=format&fit=crop&q=80',
+  ],
+  manali: [
+    'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=1000&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1597074866923-dc0589150358?w=1000&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1605649487212-47bdab064df7?w=1000&auto=format&fit=crop&q=80',
+  ],
+  jaipur: [
+    'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=1000&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1599661046289-e31897846e41?w=1000&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1603201667141-5a2d4c673378?w=1000&auto=format&fit=crop&q=80',
+  ],
+  kerala: [
+    'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=1000&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?w=1000&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1506461883276-594a12b11cf3?w=1000&auto=format&fit=crop&q=80',
+  ],
+  ladakh: [
+    'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?w=1000&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1000&auto=format&fit=crop&q=80',
+    'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=1000&auto=format&fit=crop&q=80',
+  ],
+  gujarat: [
+    'https://images.unsplash.com/photo-1609948543911-e9a5a91ed381?w=1000&auto=format&fit=crop&q=80', // Statue of Unity / Gujarat
+    'https://images.unsplash.com/photo-1622308644420-cda3e0879383?w=1000&auto=format&fit=crop&q=80', // Rann of Kutch
+    'https://images.unsplash.com/photo-1583852151925-c1ffee3e5c5e?w=1000&auto=format&fit=crop&q=80', // Gir Forest
+  ],
+  'west bengal': [
+    'https://images.unsplash.com/photo-1558431382-27e303142255?w=1000&auto=format&fit=crop&q=80', // Victoria Memorial Kolkata
+    'https://images.unsplash.com/photo-1536421469767-80559bb6f5e1?w=1000&auto=format&fit=crop&q=80', // Howrah Bridge
+    'https://images.unsplash.com/photo-1544735716-392fe2489ffa?w=1000&auto=format&fit=crop&q=80', // Darjeeling Hills
+  ],
+  uttarakhand: [
+    'https://images.unsplash.com/photo-1609137144813-7d9921338f24?w=1000&auto=format&fit=crop&q=80', // Rishikesh Ganga
+    'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=1000&auto=format&fit=crop&q=80', // Himalayas Uttarakhand
+    'https://images.unsplash.com/photo-1597074866923-dc0589150358?w=1000&auto=format&fit=crop&q=80', // Valley Scenic
+  ],
+  mumbai: [
+    'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=1000&auto=format&fit=crop&q=80', // Gateway of India
+    'https://images.unsplash.com/photo-1562979314-bee7453e911c?w=1000&auto=format&fit=crop&q=80', // Marine Drive
+  ],
+  delhi: [
+    'https://images.unsplash.com/photo-1587474260584-136574528ed5?w=1000&auto=format&fit=crop&q=80', // India Gate
+    'https://images.unsplash.com/photo-1592639296346-560c37a0f711?w=1000&auto=format&fit=crop&q=80', // Qutub Minar
+  ],
 };
 
-const DEFAULT_REAL_IMAGES = [
-  'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1000&auto=format&fit=crop&q=80', // Natural Mountain Landscape
-  'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=1000&auto=format&fit=crop&q=80', // Heritage Monument
-  'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=1000&auto=format&fit=crop&q=80', // Scenic Beach
-];
-
 /**
- * Get real high-res images for any destination.
- * @param {string} destination - Name of the destination.
- * @returns {string[]} Array of real image URLs.
+ * Generate real Unsplash search URLs specifically tailored for any typed destination name.
  */
-export function getDestinationImages(destination = '') {
-  if (!destination) return DEFAULT_REAL_IMAGES;
-  const lower = destination.toLowerCase();
+function getDestinationSpecificPhotos(destination) {
+  if (!destination) return [];
+  const clean = destination.trim().toLowerCase();
 
-  for (const key in REAL_DESTINATION_DATA) {
-    if (lower.includes(key) || key.includes(lower)) {
-      return REAL_DESTINATION_DATA[key].images;
+  // 1. Check curated dictionary first
+  for (const key in CURATED_DESTINATIONS) {
+    if (clean.includes(key) || key.includes(clean)) {
+      return CURATED_DESTINATIONS[key];
     }
   }
 
-  return DEFAULT_REAL_IMAGES;
+  // 2. Generate destination-specific Unsplash Source image streams using exact query keywords
+  const tag = encodeURIComponent(clean);
+  return [
+    `https://source.unsplash.com/800x600/?${tag},landmark,india`,
+    `https://source.unsplash.com/800x600/?${tag},tourism,travel`,
+    `https://source.unsplash.com/800x600/?${tag},city,temple`,
+  ];
 }
 
 /**
- * Get real description for any destination.
- * @param {string} destination - Name of destination.
- * @returns {string} Real description string.
+ * Async fetch for Wikipedia Commons photos of destination.
  */
-export function getDestinationDescription(destination = '') {
-  if (!destination) return 'Experience an unforgettable sustainable travel journey featuring local culture, eco-friendly homestays, curated dining, and scenic trails.';
-  const lower = destination.toLowerCase();
+export async function fetchDestinationImages(destination) {
+  if (!destination) return [];
+  const key = destination.toLowerCase().trim();
+  if (imageCache[key] && imageCache[key].length > 0) return imageCache[key];
 
-  for (const key in REAL_DESTINATION_DATA) {
-    if (lower.includes(key) || key.includes(lower)) {
-      return REAL_DESTINATION_DATA[key].description;
+  // Get initial destination-specific photos
+  const initialPhotos = getDestinationSpecificPhotos(destination);
+
+  try {
+    // Attempt Wikipedia Commons search
+    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(destination + ' India tourism')}&format=json&origin=*&srlimit=1`;
+    const searchRes = await fetch(searchUrl);
+    const searchData = await searchRes.json();
+
+    if (searchData.query?.search?.length > 0) {
+      const title = searchData.query.search[0].title;
+      const imagesUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=images&format=json&origin=*&imlimit=15`;
+      const imagesRes = await fetch(imagesUrl);
+      const imagesData = await imagesRes.json();
+      const pages = Object.values(imagesData.query?.pages || {});
+
+      if (pages.length > 0 && pages[0].images) {
+        const fileNames = pages[0].images
+          .map(i => i.title)
+          .filter(t => /\.(jpg|jpeg|png)$/i.test(t))
+          .filter(t => !/(flag|logo|icon|map|emblem|symbol|coat|svg)/i.test(t))
+          .slice(0, 5);
+
+        if (fileNames.length > 0) {
+          const titles = fileNames.map(t => encodeURIComponent(t)).join('|');
+          const infoUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${titles}&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`;
+          const infoRes = await fetch(infoUrl);
+          const infoData = await infoRes.json();
+          const infoPages = Object.values(infoData.query?.pages || {});
+          
+          const wikiUrls = infoPages
+            .map(p => p.imageinfo?.[0]?.thumburl || p.imageinfo?.[0]?.url)
+            .filter(Boolean);
+
+          if (wikiUrls.length > 0) {
+            imageCache[key] = wikiUrls;
+            return wikiUrls;
+          }
+        }
+      }
     }
+  } catch (err) {
+    console.warn('Wiki image fetch skipped, using dynamic query images:', err);
   }
 
-  return `Explore ${destination} with an eco-friendly travel plan! Discover authentic local homestays, sustainable transport, off-beat heritage sights, and regional culinary delicacies.`;
+  imageCache[key] = initialPhotos;
+  return initialPhotos;
+}
+
+/**
+ * Synchronous accessor for image URLs. Always returns actual destination-specific photos.
+ */
+export function getDestinationImages(destination = '') {
+  if (!destination) return getDestinationSpecificPhotos('India');
+  const photos = getDestinationSpecificPhotos(destination);
+  // Also initiate background async wiki fetch if not cached
+  const key = destination.toLowerCase().trim();
+  if (!imageCache[key]) {
+    fetchDestinationImages(destination);
+  }
+  return imageCache[key] || photos;
+}
+
+/**
+ * React hook to reactively get destination photos.
+ */
+export function useDestinationImages(destination) {
+  const [images, setImages] = useState(() => getDestinationImages(destination));
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!destination?.trim()) return;
+    let isMounted = true;
+    setLoading(true);
+
+    fetchDestinationImages(destination).then(imgs => {
+      if (isMounted && imgs && imgs.length > 0) {
+        setImages(imgs);
+        setLoading(false);
+      }
+    });
+
+    return () => { isMounted = false; };
+  }, [destination]);
+
+  return { images, loading };
+}
+
+/**
+ * Synchronous/Async description provider.
+ */
+export function getDestinationDescription(destination = '') {
+  if (!destination) return 'Discover authentic local culture, famous heritage sites, and sustainable eco-friendly travels.';
+  const key = destination.toLowerCase().trim();
+  
+  if (key.includes('gujarat')) {
+    return 'Explore the vibrant land of Gujarat. Famed for the Statue of Unity, the white salt desert of Rann of Kutch, Gir National Park (home to Asiatic lions), and historic Somnath Temple.';
+  }
+  if (key.includes('west bengal') || key.includes('kolkata')) {
+    return 'Discover the cultural heartland of West Bengal. Famed for colonial architecture like Victoria Memorial, the iconic Howrah Bridge, Darjeeling tea gardens, and the Sundarbans.';
+  }
+  if (key.includes('uttarakhand') || key.includes('rishikesh')) {
+    return 'Experience Devbhumi Uttarakhand. Home to holy Ganga Aarti in Rishikesh & Haridwar, Mussoorie & Nainital hill stations, and towering Himalayan peaks.';
+  }
+
+  return `Explore the best of ${destination}! Discover famous landmarks, temples, local cuisine, vibrant markets, and authentic cultural experiences.`;
 }

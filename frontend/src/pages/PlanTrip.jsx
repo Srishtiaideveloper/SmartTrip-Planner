@@ -4,6 +4,10 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { getDestinationImages } from '../services/destinationImages';
 import BookingModal from '../components/BookingModal';
+import NearbyPlaces from '../components/NearbyPlaces';
+import LocationImageGallery from '../components/LocationImageGallery';
+import WeatherWidget from '../components/WeatherWidget';
+import ShareTripModal from '../components/ShareTripModal';
 import { Loader } from '../components/ui';
 import { useToast } from '../components/ui/Toast';
 import { useTheme } from '../context/ThemeContext';
@@ -13,6 +17,7 @@ import {
   Sun, Moon as MoonIcon, Utensils, Hotel, Lightbulb, ArrowRight, Save,
   RefreshCw, Mountain, Palmtree, Users, Heart, Backpack, Landmark,
   Clock, CheckCircle, AlertTriangle, ChevronDown, ChevronUp, Download, Ticket,
+  ShoppingBag, Star, Coffee, Info, Share2, MessageCircle,
 } from 'lucide-react';
 
 const TRAVEL_STYLES = [
@@ -46,6 +51,7 @@ export default function PlanTrip() {
   const [itinerary, setItinerary] = useState(null);
   const [expandedDay, setExpandedDay] = useState(0);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const handleGenerate = async (e) => {
@@ -391,6 +397,15 @@ export default function PlanTrip() {
                       </div>
                     )}
 
+                    {/* ☀️ Live Weather & Packing Assistant */}
+                    <div className="mt-4">
+                      <WeatherWidget
+                        destination={itinerary.destination || destination}
+                        latitude={itinerary.latitude}
+                        longitude={itinerary.longitude}
+                      />
+                    </div>
+
                     {/* Real Destination Photo Gallery */}
                     <div className="mt-5 pt-4 border-t border-white/5 space-y-2">
                       <p className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -446,6 +461,7 @@ export default function PlanTrip() {
                                 </div>
                                 <p className={`text-sm font-medium ${isDark ? 'text-white' : 'text-slate-900'}`}>{act.activity}</p>
                                 {act.location && <p className={`text-xs ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>📍 {act.location}</p>}
+                                <LocationImageGallery placeName={act.location || act.activity} title="Real Web Photos" />
                               </div>
                             </div>
                           ))}
@@ -518,6 +534,123 @@ export default function PlanTrip() {
                     )}
                   </div>
 
+                  {/* ═══ Famous Places to Visit ═══ */}
+                  {itinerary.famous_places && itinerary.famous_places.length > 0 && (
+                    <div className="glass-card p-4">
+                      <h4 className={`text-sm font-bold mb-3 flex items-center gap-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        <Landmark className="w-4 h-4 text-purple-500" /> Famous Places to Visit
+                      </h4>
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        {itinerary.famous_places.map((place, i) => (
+                          <div key={i} className={`p-3 rounded-xl border ${isDark ? 'bg-white/[0.02] border-white/5' : 'bg-slate-50 border-slate-100'}`}>
+                            <div className="flex items-start gap-2">
+                              <span className="text-lg">🏛️</span>
+                              <div className="flex-1 min-w-0">
+                                <p className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{place.name}</p>
+                                <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${isDark ? 'bg-purple-500/10 text-purple-400' : 'bg-purple-100 text-purple-700'}`}>
+                                  {place.type}
+                                </span>
+                                <p className={`text-xs mt-1.5 leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{place.description}</p>
+                                <div className="flex items-center gap-3 mt-2">
+                                  {place.entry_fee && (
+                                    <span className={`text-[11px] flex items-center gap-1 ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                                      <IndianRupee className="w-3 h-3" /> {place.entry_fee}
+                                    </span>
+                                  )}
+                                  {place.best_time && (
+                                    <span className={`text-[11px] flex items-center gap-1 ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>
+                                      <Clock className="w-3 h-3" /> {place.best_time}
+                                    </span>
+                                  )}
+                                </div>
+                                <LocationImageGallery placeName={place.name} title="Location Photos" />
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ═══ Must-Try Local Food ═══ */}
+                  {itinerary.famous_food && itinerary.famous_food.length > 0 && (
+                    <div className="glass-card p-4">
+                      <h4 className={`text-sm font-bold mb-3 flex items-center gap-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        <Utensils className="w-4 h-4 text-orange-500" /> Must-Try Local Food
+                      </h4>
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        {itinerary.famous_food.map((food, i) => (
+                          <div key={i} className={`p-3 rounded-xl border ${isDark ? 'bg-orange-500/[0.03] border-orange-500/10' : 'bg-orange-50 border-orange-100'}`}>
+                            <p className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>🍛 {food.dish}</p>
+                            <p className={`text-xs mt-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{food.description}</p>
+                            <div className="flex items-center gap-3 mt-2">
+                              <span className={`text-[11px] flex items-center gap-1 ${isDark ? 'text-orange-400' : 'text-orange-600'}`}>
+                                <MapPin className="w-3 h-3" /> {food.where_to_eat}
+                              </span>
+                              {food.price_range && (
+                                <span className={`text-[11px] flex items-center gap-1 ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                                  <IndianRupee className="w-3 h-3" /> {food.price_range}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ═══ Shopping & Markets ═══ */}
+                  {itinerary.shopping && itinerary.shopping.length > 0 && (
+                    <div className="glass-card p-4">
+                      <h4 className={`text-sm font-bold mb-3 flex items-center gap-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        <ShoppingBag className="w-4 h-4 text-pink-500" /> Shopping & Markets
+                      </h4>
+                      <div className="space-y-2">
+                        {itinerary.shopping.map((shop, i) => (
+                          <div key={i} className={`flex items-start gap-3 p-3 rounded-xl ${isDark ? 'bg-white/[0.02]' : 'bg-slate-50'}`}>
+                            <span className="text-lg">🛍️</span>
+                            <div className="flex-1 min-w-0">
+                              <p className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-slate-900'}`}>{shop.market}</p>
+                              <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Buy: {shop.what_to_buy}</p>
+                              <div className="flex items-center gap-3 mt-1.5">
+                                {shop.price_range && (
+                                  <span className={`text-[11px] ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>{shop.price_range}</span>
+                                )}
+                                {shop.tip && (
+                                  <span className={`text-[11px] ${isDark ? 'text-amber-400' : 'text-amber-600'}`}>💡 {shop.tip}</span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ═══ Local Tips ═══ */}
+                  {itinerary.local_tips && itinerary.local_tips.length > 0 && (
+                    <div className="glass-card p-4">
+                      <h4 className={`text-sm font-bold mb-2 flex items-center gap-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        <Info className="w-4 h-4 text-blue-500" /> Local Tips & Advice
+                      </h4>
+                      <ul className="space-y-1">
+                        {itinerary.local_tips.map((tip, i) => (
+                          <li key={i} className={`text-xs flex items-start gap-1.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                            <Lightbulb className="w-3 h-3 text-amber-500 mt-0.5 flex-shrink-0" />
+                            {tip}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* ═══ Interactive Map — Nearby Places ═══ */}
+                  <NearbyPlaces
+                    destination={itinerary.destination || destination}
+                    latitude={itinerary.latitude}
+                    longitude={itinerary.longitude}
+                  />
+
                   {/* Action Buttons */}
                   <div className="flex flex-col sm:flex-row gap-3">
                     <button
@@ -552,6 +685,14 @@ export default function PlanTrip() {
                         <span className="hidden sm:inline">Export PDF</span>
                       </button>
                       <button
+                        onClick={() => setIsShareOpen(true)}
+                        className="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20"
+                        title="Share on WhatsApp"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        <span className="hidden sm:inline">Share</span>
+                      </button>
+                      <button
                         onClick={handleGenerate}
                         disabled={loading}
                         className={`px-4 py-3 rounded-xl font-medium text-sm transition-all border flex items-center justify-center ${
@@ -576,6 +717,12 @@ export default function PlanTrip() {
         isOpen={isBookingOpen}
         trip={itinerary}
         onClose={() => setIsBookingOpen(false)}
+      />
+
+      <ShareTripModal
+        isOpen={isShareOpen}
+        itinerary={itinerary}
+        onClose={() => setIsShareOpen(false)}
       />
 
       <Footer />

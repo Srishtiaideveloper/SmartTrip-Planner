@@ -1,5 +1,6 @@
 import Navbar from '../components/Navbar';
 import Hero from '../components/Hero';
+import OffersBanner from '../components/OffersBanner';
 import Card from '../components/Card';
 import Footer from '../components/Footer';
 import {
@@ -134,6 +135,9 @@ function Home() {
 
       {/* Hero Section */}
       <Hero />
+
+      {/* Exclusive Offers & Discounts Banner */}
+      <OffersBanner />
 
       {/* Features Section */}
       <section className="section-padding relative" id="features">

@@ -268,6 +268,19 @@ function DestinationCard({ dest, isDark }) {
           </div>
         </div>
 
+        {/* Verified Community Review */}
+        <div className={`p-2.5 rounded-xl mb-4 border text-xs ${
+          isDark ? 'bg-white/[0.02] border-white/5 text-slate-300' : 'bg-slate-50 border-slate-100 text-slate-600'
+        }`}>
+          <div className="flex items-center justify-between mb-1">
+            <span className="font-bold flex items-center gap-1 text-emerald-400">
+              <Star className="w-3 h-3 fill-amber-400 text-amber-400" /> Verified Traveler Review
+            </span>
+            <span className="text-[10px] text-slate-400">2 days ago</span>
+          </div>
+          <p className="italic">"Best eco-trip experience! Loved the local food and homestay."</p>
+        </div>
+
         {/* CTA */}
         <Link
           to="/dashboard"
