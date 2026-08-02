@@ -4,8 +4,8 @@
 
 A production-grade, full-stack travel planning platform that leverages **Google Gemini AI** with multi-tier fallback reasoning to generate personalized, eco-friendly travel itineraries — featuring real-time maps, dynamic media, live weather forecasts, interactive payment checkout, and 1-click social sharing.
 
-> **🔗 Live App:** [https://smart-trip-planner-psi.vercel.app](https://smart-trip-planner-psi.vercel.app)  
-> **🔗 Live API:** [https://smarttrip-planner-api.onrender.com](https://smarttrip-planner-api.onrender.com)
+> **🔗 Live App:** [https://smart-trip-planner-gkf3.vercel.app](https://smart-trip-planner-gkf3.vercel.app)  
+> **🔗 Live API:** [https://smarttrip-api.onrender.com](https://smarttrip-api.onrender.com)
 
 ---
 
