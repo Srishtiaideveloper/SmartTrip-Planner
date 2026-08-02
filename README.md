@@ -65,62 +65,6 @@ Each tier generates **structured JSON** with itinerary, famous places, food reco
 | **Deployment** | Vercel (Frontend), Render (Backend) | Production cloud hosting |
 
 ---
-
-## 📂 Project Structure
-
-```
-SmartTrip-Planner/
-├── backend/
-│   ├── config.py                    # Environment & database configuration
-│   ├── database.py                  # SQLAlchemy engine & session
-│   ├── models/                      # User, Trip, ActivityLog models
-│   ├── routes/
-│   │   ├── auth_routes.py           # Register, login, Google OAuth
-│   │   ├── trip_routes.py           # CRUD operations for trips
-│   │   ├── dashboard_routes.py      # Analytics & activity data
-│   │   └── ai_routes.py            # AI itinerary generation endpoint
-│   ├── services/
-│   │   └── ai_service.py           # Multi-tier AI engine (Gemini/Ollama/HF/Template)
-│   ├── server.py                    # FastAPI app entry point
-│   ├── requirements.txt             # Python dependencies
-│   ├── Procfile                     # Render/Railway start command
-│   ├── .env.example                 # Environment variable template
-│   └── seed.py                      # Database seed data
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── Navbar.jsx           # Navigation bar with theme toggle
-│   │   │   ├── Hero.jsx             # Hero section with ServiceHub
-│   │   │   ├── ServiceHub.jsx       # MakeMyTrip-style search tabs
-│   │   │   ├── BookingModal.jsx     # Payment gateway checkout
-│   │   │   ├── WeatherWidget.jsx    # Live weather & packing assistant
-│   │   │   ├── NearbyPlaces.jsx     # Map + facility search engine
-│   │   │   ├── LocationImageGallery.jsx  # Dynamic Wikipedia/Unsplash photos
-│   │   │   ├── ShareTripModal.jsx   # WhatsApp & link sharing
-│   │   │   └── OffersBanner.jsx     # Promo discount banners
-│   │   ├── pages/
-│   │   │   ├── Home.jsx             # Landing page
-│   │   │   ├── Dashboard.jsx        # User trip management
-│   │   │   ├── PlanTrip.jsx         # AI itinerary display
-│   │   │   ├── Destinations.jsx     # Destination cards gallery
-│   │   │   ├── Login.jsx            # Auth page
-│   │   │   └── About.jsx            # About page
-│   │   ├── services/
-│   │   │   ├── api.js               # Centralized API client
-│   │   │   └── destinationImages.js # Dynamic image service
-│   │   └── context/
-│   │       ├── AuthContext.jsx       # Authentication state
-│   │       └── ThemeContext.jsx      # Dark/light theme
-│   ├── vercel.json                  # Vercel SPA routing config
-│   ├── .env.example                 # Frontend env template
-│   └── package.json                 # Dependencies & scripts
-├── render.yaml                      # Render deployment manifest
-├── PROMPTS.md                       # AI prompt engineering docs
-└── README.md
-```
-
----
-
 ## ⚙️ Local Development Setup
 
 ### Prerequisites
@@ -141,11 +85,8 @@ source venv/bin/activate
 
 pip install -r requirements.txt
 
-# Copy and configure environment variables
 cp .env.example .env
-# Edit .env with your credentials (DB, Gemini API key, Google OAuth ID)
 
-# Start backend server (auto-creates tables + seeds data)
 uvicorn server:app --reload --port 8000
 ```
 
@@ -157,8 +98,6 @@ API available at `http://localhost:8000` | Swagger UI at `http://localhost:8000/
 cd frontend
 npm install
 cp .env.example .env
-# Edit .env — set VITE_GOOGLE_CLIENT_ID (leave VITE_API_BASE_URL empty for local dev)
-
 npm run dev
 ```
 
