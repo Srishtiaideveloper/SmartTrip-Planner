@@ -48,17 +48,21 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 def startup_event():
     """
     Runs once when the server starts.
-    Creates all PostgreSQL tables and seeds default data if empty.
+    Creates all PostgreSQL/SQLite tables and seeds default data if empty.
     """
     print("[*] Starting SmartTrip Planner API v4.0.0 ...")
-    print("[*] Connecting to PostgreSQL (Supabase) ...")
-    create_tables()
-    print("[OK] Tables ready.")
-    db = SessionLocal()
     try:
-        seed_database(db)
-    finally:
-        db.close()
+        print("[*] Connecting to Database...")
+        create_tables()
+        print("[OK] Tables ready.")
+        db = SessionLocal()
+        try:
+            seed_database(db)
+        finally:
+            db.close()
+    except Exception as e:
+        print(f"[!] Startup DB warning: {e}. Server continuing...")
+
     print("[OK] Rate limiting active (5 req/15min on auth endpoints)")
     print("[OK] SmartTrip Planner API is live!")
 
