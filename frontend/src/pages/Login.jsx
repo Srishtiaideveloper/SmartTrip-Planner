@@ -382,11 +382,24 @@ function Login() {
                   </p>
                 </div>
 
-                {/* Demo Credentials Hint */}
-                <div className="mt-3 p-3 rounded-lg bg-white/[0.03] border border-white/5">
-                  <p className="text-[11px] text-slate-500 text-center">
-                    <span className="text-slate-400 font-medium">Demo:</span> srishti@example.com / Password123
-                  </p>
+                {/* Demo Credentials Hint & 1-Click Auto Fill */}
+                <div className="mt-3 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-emerald-400 font-semibold">Demo Account</p>
+                      <p className="text-[11px] text-slate-400">srishti@example.com • Password123</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData({ name: 'Srishti', email: 'srishti@example.com', password: 'Password123' });
+                        toast.info('Demo credentials auto-filled! Click Sign In.');
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition-all border border-emerald-500/30 shadow-sm"
+                    >
+                      ⚡ 1-Click Fill
+                    </button>
+                  </div>
                 </div>
 
                 {/* Footer Text */}
