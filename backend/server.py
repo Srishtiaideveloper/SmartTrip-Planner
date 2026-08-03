@@ -70,7 +70,13 @@ def startup_event():
 # ── CORS Middleware ───────────────────────────────────────────────────────────
 # Supports comma-separated FRONTEND_ORIGIN for multiple production domains
 _cors_origins = [o.strip() for o in FRONTEND_ORIGIN.split(",") if o.strip()]
-_cors_origins += ["http://localhost:5173", "http://127.0.0.1:5173"]
+_cors_origins += [
+    "https://smart-trip-planner-gkf3.vercel.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+# Deduplicate
+_cors_origins = list(set(_cors_origins))
 
 app.add_middleware(
     CORSMiddleware,
