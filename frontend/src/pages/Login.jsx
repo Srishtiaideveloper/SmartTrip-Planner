@@ -7,7 +7,7 @@ import { useToast } from '../components/ui/Toast';
 import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, Eye, EyeOff, Globe, ArrowRight, Github, Chrome, User, Shield, AlertTriangle } from 'lucide-react';
 
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '334229874026-v7d7ri61ibvub3tievkqtkqdnmcj54e5.apps.googleusercontent.com';
 
 function Login() {
   const [isLogin, setIsLogin] = useState(true);
@@ -36,33 +36,38 @@ function Login() {
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
 
+    const renderGoogleBtn = () => {
+      if (window.google && googleBtnRef.current) {
+        try {
+          window.google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: handleGoogleResponse,
+          });
+          window.google.accounts.id.renderButton(googleBtnRef.current, {
+            theme: 'filled_black',
+            size: 'large',
+            width: '100%',
+            text: isLogin ? 'signin_with' : 'signup_with',
+            shape: 'pill',
+          });
+        } catch (e) {
+          console.warn('Google button render warning:', e);
+        }
+      }
+    };
+
+    if (window.google) {
+      renderGoogleBtn();
+      return;
+    }
+
     const script = document.createElement('script');
     script.src = 'https://accounts.google.com/gsi/client';
     script.async = true;
     script.defer = true;
-    script.onload = () => {
-      if (window.google && googleBtnRef.current) {
-        window.google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: handleGoogleResponse,
-        });
-        window.google.accounts.id.renderButton(googleBtnRef.current, {
-          theme: 'filled_black',
-          size: 'large',
-          width: '100%',
-          text: isLogin ? 'signin_with' : 'signup_with',
-          shape: 'pill',
-        });
-      }
-    };
+    script.onload = renderGoogleBtn;
     document.head.appendChild(script);
-
-    return () => {
-      // Cleanup
-      const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
-      if (existing) existing.remove();
-    };
-  }, [isLogin]);
+  }, [isLogin, GOOGLE_CLIENT_ID]);
 
   const handleGoogleResponse = async (response) => {
     setIsSubmitting(true);
