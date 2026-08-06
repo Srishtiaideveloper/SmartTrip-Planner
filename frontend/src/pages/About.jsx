@@ -58,7 +58,7 @@ const techStack = [
 const team = [
   {
     name: 'Srishti',
-    role: 'Full Stack Developer & AI Engineer',
+    role: '',
     bio: 'B.Tech 4th Year student passionate about AI-driven solutions and sustainable technology.',
     initials: 'SR',
     gradient: 'from-emerald-500 to-teal-500',
@@ -248,7 +248,7 @@ function About() {
                   {member.initials}
                 </div>
                 <h3 className="text-xl font-bold text-white mb-1">{member.name}</h3>
-                <p className="text-sm text-emerald-400 font-medium mb-3">{member.role}</p>
+                {member.role && <p className="text-sm text-emerald-400 font-medium mb-3">{member.role}</p>}
                 <p className="text-sm text-slate-400 leading-relaxed">{member.bio}</p>
               </div>
             ))}

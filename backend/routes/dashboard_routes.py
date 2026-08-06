@@ -106,7 +106,19 @@ def get_dashboard_activity(
         .all()
     )
 
-    activity = [ActivityDataPoint(**log.to_dict()) for log in logs]
+    if logs:
+        activity = [ActivityDataPoint(**log.to_dict()) for log in logs]
+    else:
+        # Generate default monthly data for new users so charts always render
+        months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        user_trips = db.query(TripDB).filter(TripDB.user_id == current_user["id"]).all()
+        total = len(user_trips)
+        avg_eco = round(sum(t.eco_score for t in user_trips) / total) if total > 0 else 0
+        activity = [
+            ActivityDataPoint(month=m, trips=(total if i == len(months) - 1 else 0), eco=(avg_eco if total > 0 else 70))
+            for i, m in enumerate(months)
+        ]
 
     # Sustainability breakdown (static ratios, representative of eco travel)
     sustainability = [

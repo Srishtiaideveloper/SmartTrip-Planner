@@ -88,15 +88,38 @@ export default function PlanTrip() {
     setSaving(true);
 
     try {
+      // Extract highlights as plain string array
+      const highlights = Array.isArray(itinerary.highlights)
+        ? itinerary.highlights.map(h => typeof h === 'string' ? h : (h?.name || h?.title || String(h)))
+        : [];
+
+      // Extract tags as plain string array
+      const tags = Array.isArray(itinerary.tags)
+        ? itinerary.tags.map(t => typeof t === 'string' ? t : String(t)).slice(0, 5)
+        : highlights.slice(0, 3);
+
+      // Ensure budget is a string
+      const budgetStr = itinerary.budget_summary?.total
+        ? String(itinerary.budget_summary.total)
+        : `₹${budget.toLocaleString('en-IN')}`;
+
+      // Ensure duration is a string like "5 days"
+      const durationStr = typeof itinerary.duration === 'string'
+        ? itinerary.duration
+        : `${duration} days`;
+
       const tripData = {
-        destination: itinerary.destination || destination,
-        duration: itinerary.duration || `${duration} days`,
-        budget: itinerary.budget_summary?.total || `₹${budget}`,
-        eco_score: itinerary.eco_score || 75,
+        destination: itinerary.destination || destination.trim(),
+        duration: durationStr,
+        budget: budgetStr,
+        eco_score: Math.min(100, Math.max(0, parseInt(itinerary.eco_score) || 75)),
         status: 'planning',
         date: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-        tags: itinerary.tags || itinerary.highlights?.slice(0, 3) || [],
-        activities: itinerary.highlights || [],
+        tags,
+        activities: highlights.slice(0, 6),
+        image: '🌍',
+        state: itinerary.state || '',
+        rating: 0,
       };
       await apiPost('/trips', tripData);
       toast.success('Trip saved to your dashboard! 🗺️');

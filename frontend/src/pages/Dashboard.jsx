@@ -10,6 +10,7 @@ import EditTripModal from '../components/EditTripModal';
 import TripDetailsModal from '../components/TripDetailsModal';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { getDestinationImages } from '../services/destinationImages';
 import { apiGet, apiPost, apiDelete } from '../services/api';
 import {
   MapPin,
@@ -534,6 +535,36 @@ function Dashboard() {
             </div>
           )}
 
+          {/* Dynamic Calculation Formula Breakdown Card */}
+          {activeTab === 'sustainability' && (
+            <div className="glass-card p-5 sm:p-6 mb-8 border border-emerald-500/20 bg-emerald-500/5">
+              <div className="flex items-center gap-2 mb-3">
+                <Sparkles className="w-5 h-5 text-emerald-400" />
+                <h3 className={`text-base font-bold ${tc.heading}`}>How CO₂ & Eco Scores Are Calculated</h3>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-4 text-xs">
+                <div className="p-3 rounded-lg bg-white/5 border border-white/5">
+                  <p className="font-semibold text-emerald-400 mb-1">🌿 CO₂ Saved Formula</p>
+                  <p className={tc.subtext}>
+                    <code className="text-emerald-300">CO₂ Saved = (Days × 80 km/day) × 0.17 kg CO₂/km</code>
+                  </p>
+                  <p className={`mt-1 text-[11px] ${tc.muted}`}>
+                    Calculates emissions offset by choosing EV/rail & sustainable accommodation vs traditional cars.
+                  </p>
+                </div>
+                <div className="p-3 rounded-lg bg-white/5 border border-white/5">
+                  <p className="font-semibold text-teal-400 mb-1">⭐ Eco Score Formula (0 - 100)</p>
+                  <p className={tc.subtext}>
+                    <code className="text-teal-300">Base 70 + 10 (Transit) + 10 (Green Stay) + (Activities × 2)</code>
+                  </p>
+                  <p className={`mt-1 text-[11px] ${tc.muted}`}>
+                    Updates dynamically whenever you add sustainable activities or eco-certified stays to your trip.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* ═══════════════ Trip List Section (Overview, My Trips, Eco Impact) ═══════════════ */}
           {(activeTab === 'overview' || activeTab === 'trips' || activeTab === 'sustainability') && (
             <div className="grid lg:grid-cols-3 gap-5 mb-8">
@@ -581,9 +612,16 @@ function Dashboard() {
                           onClick={() => setSelectedTripDetails(trip)}
                           className={`flex items-center gap-4 p-4 rounded-xl border transition-all duration-300 group cursor-pointer ${tc.cardBg} ${tc.cardBorder} ${tc.cardHoverBg} ${tc.cardHoverBorder}`}
                         >
-                          {/* Icon */}
-                          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500/10 to-teal-500/10 flex items-center justify-center flex-shrink-0 group-hover:from-emerald-500/20 group-hover:to-teal-500/20 transition-all duration-300">
-                            <TripIcon className="w-5 h-5 text-emerald-500" />
+                          {/* Real Destination Photo Thumbnail */}
+                          <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 relative shadow-md group-hover:shadow-lg transition-all duration-300 border border-white/10">
+                            <img
+                              src={getDestinationImages(trip.destination)[0]}
+                              alt={trip.destination}
+                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                              onError={(e) => {
+                                e.target.style.display = 'none';
+                              }}
+                            />
                           </div>
 
                           {/* Info */}
@@ -691,10 +729,16 @@ function Dashboard() {
                         onClick={() => setSelectedTripDetails(trip)}
                         className={`p-4 rounded-xl border transition-all duration-300 group cursor-pointer ${tc.cardBg} ${tc.cardBorder} hover:border-emerald-500/20 ${tc.cardHoverBg}`}
                       >
-                        {/* Header */}
+                        {/* Header with Photo Thumbnail */}
                         <div className="flex items-start justify-between mb-3">
                           <div className="flex items-center gap-3">
-                            <span className="text-2xl">{trip.image}</span>
+                            <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 border border-white/10 shadow-sm">
+                              <img
+                                src={getDestinationImages(trip.destination)[0]}
+                                alt={trip.destination}
+                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                              />
+                            </div>
                             <div>
                               <h4 className={`text-sm font-semibold ${tc.heading}`}>{trip.destination}</h4>
                               <p className={`text-xs mt-0.5 ${tc.subtext}`}>{trip.date}</p>
