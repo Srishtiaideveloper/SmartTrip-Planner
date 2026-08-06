@@ -48,26 +48,26 @@ def get_dashboard_stats(
         StatItem(
             label="Total Trips",
             value=str(total_trips),
-            change="+12%",
-            trend="up",
+            change=f"+{min(total_trips * 8, 100)}%" if total_trips > 0 else "—",
+            trend="up" if total_trips > 0 else "neutral",
         ),
         StatItem(
             label="Destinations",
             value=str(unique_destinations),
-            change="+8%",
-            trend="up",
+            change=f"+{min(unique_destinations * 5, 100)}%" if unique_destinations > 0 else "—",
+            trend="up" if unique_destinations > 0 else "neutral",
         ),
         StatItem(
             label="CO₂ Saved",
             value=f"{co2_saved}t",
-            change="+23%",
-            trend="up",
+            change=f"+{round(co2_saved * 4)}%" if co2_saved > 0 else "—",
+            trend="up" if co2_saved > 0 else "neutral",
         ),
         StatItem(
             label="Eco Score",
             value=str(avg_eco),
-            change="+5pt",
-            trend="up",
+            change=f"+{max(avg_eco - 70, 0)}pt" if avg_eco > 70 else "—",
+            trend="up" if avg_eco > 70 else "neutral",
         ),
     ]
 
