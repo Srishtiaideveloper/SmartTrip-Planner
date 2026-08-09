@@ -50,7 +50,7 @@ const techStack = [
   { name: 'Tailwind CSS', category: 'Styling', icon: <Palette className="w-5 h-5" /> },
   { name: 'FastAPI', category: 'Backend', icon: <Server className="w-5 h-5" /> },
   { name: 'PostgreSQL', category: 'Database', icon: <Database className="w-5 h-5" /> },
-  { name: 'OpenAI API', category: 'AI Engine', icon: <Cpu className="w-5 h-5" /> },
+  { name: 'Google Gemini', category: 'AI Engine', icon: <Cpu className="w-5 h-5" /> },
   { name: 'JWT Auth', category: 'Security', icon: <Shield className="w-5 h-5" /> },
 ];
 
