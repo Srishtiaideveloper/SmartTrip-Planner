@@ -1,52 +1,76 @@
+<div align="center">
+
 # 🌍 SmartTrip Planner
 
-### AI-Powered Sustainable Travel & Itinerary Platform with Real-Time Maps, Weather & Media Integration
+### AI-Powered Sustainable Travel Planning Platform
 
-A production-grade, full-stack travel planning platform that leverages **Google Gemini AI** with multi-tier fallback reasoning to generate personalized, eco-friendly travel itineraries — featuring real-time maps, dynamic media, live weather forecasts, interactive payment checkout, and 1-click social sharing.
+*A production-grade, full-stack travel planning application that leverages Google Gemini AI to generate personalized, eco-friendly travel itineraries — featuring real-time maps, live weather, interactive payment checkout, and dynamic analytics dashboard.*
 
-> **🔗 Live App:** [https://smart-trip-planner-gkf3.vercel.app](https://smart-trip-planner-gkf3.vercel.app)  
-> **🔗 Live API:** [https://smarttrip-api.onrender.com](https://smarttrip-api.onrender.com)
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Vercel-00C853?style=for-the-badge&logo=vercel)](https://smart-trip-planner-gkf3.vercel.app)
+[![API](https://img.shields.io/badge/📡_Live_API-Render-4351E8?style=for-the-badge&logo=render)](https://smarttrip-api.onrender.com/docs)
+[![Demo Video](https://img.shields.io/badge/🎬_Demo_Video-YouTube-FF0000?style=for-the-badge&logo=youtube)](https://youtube.com/watch?v=YOUR_VIDEO_ID)
 
----
-
-## 🚀 Features
-
-### Core Platform
-* **User Authentication** — Secure JWT-based registration/login + Google OAuth 2.0 one-tap sign-in
-* **AI-Powered Itinerary Generator** — Day-wise personalized travel plans with places, food, activities & budget breakdown
-* **Personalized Dashboard** — Save trips, view analytics, manage itineraries with edit/delete/search
-* **RESTful API Backend** — Full CRUD, JWT auth, rate limiting, dashboard analytics — all powered by FastAPI
-
-### MakeMyTrip-Style Features
-* **Multi-Service Search Hub** — Tabbed search for AI Trips, Stays, Flights, Cabs & Holiday Packages
-* **Interactive Payment Gateway** — Multi-step checkout with UPI/GPay, Credit/Debit Cards, Net Banking + promo code discounts
-* **Exclusive Offers & Discount Banners** — Promotional cards with coupon codes (`SMARTTRIP10`, `FIRSTTRIP`)
-* **Verified Community Reviews** — Star ratings and traveler review cards on destination pages
-
-### Real-Time Integrations
-* **Live Weather Assistant** — Current temperature, 5-day forecast & automated packing suggestions (Open-Meteo API)
-* **Dynamic Location Photos** — 3-4 genuine real-time images per destination (Wikipedia Commons + Unsplash)
-* **Interactive GIS Map & Facility Search** — Leaflet OpenStreetMap with Google Maps toggle + Overpass API spatial queries
-* **Nearby Facility Finder** — Search restaurants, cafes, hospitals, fuel, ATMs with 1-click Google Maps navigation
-* **1-Click WhatsApp Sharing** — Send AI itineraries directly to WhatsApp or copy shareable link
+</div>
 
 ---
 
-## 🤖 AI Engine — Multi-Tier Fallback Architecture
+## 📸 Screenshots
 
-The AI service uses a **cascading resilient fallback strategy** guaranteeing 100% response success:
+| Home Page | AI Trip Planner |
+|:---------:|:---------------:|
+| ![Home Page](ss_homepage.png) | ![Destinations](ss_destinations.png) |
 
-```
-User Request → Google Gemini AI (gemini-2.0-flash)
-                    ↓ (Quota Limit / API Error)
-               Ollama Local LLM (llama3/mistral)
-                    ↓ (Unavailable)
-               HuggingFace API (Mistral-7B)
-                    ↓ (Network Failure)
-               Offline Expert Template Engine ✅
-```
+| Login & Authentication | API Documentation (Swagger) |
+|:----------------------:|:---------------------------:|
+| ![Login](ss_login.png) | ![API Docs](ss_api_docs.png) |
 
-Each tier generates **structured JSON** with itinerary, famous places, food recommendations, shopping spots, local tips, latitude/longitude coordinates, and budget breakdown.
+---
+
+## 🎬 Demo Video
+
+> **🔗 YouTube (Unlisted):** [https://youtube.com/watch?v=YOUR_VIDEO_ID](https://youtube.com/watch?v=YOUR_VIDEO_ID)
+>
+> *5-minute walkthrough covering: app introduction, user registration & login, AI itinerary generation, dashboard analytics, and a brief code tour.*
+
+---
+
+## ✨ Features
+
+### 🔐 Authentication & Security
+- **JWT-based Auth** — Secure registration/login with bcrypt password hashing
+- **Google OAuth 2.0** — One-tap Google Sign-In via Google Identity Services
+- **Protected Routes** — Authenticated access to Dashboard, AI Planner, and Destinations
+- **Rate Limiting** — 5 req/min on auth endpoints, 10 req/min on AI endpoints
+
+### 🤖 AI-Powered Trip Planning
+- **Google Gemini AI** — Generates detailed, day-wise travel itineraries with activities, food, accommodations, and budget breakdown
+- **Multi-Tier Fallback** — Cascading AI strategy: Gemini → Ollama → HuggingFace → Offline Template (100% uptime guarantee)
+- **Eco-Score Calculation** — Every itinerary includes sustainability scoring based on transport, accommodation, and activity choices
+- **Personalization** — Adapts to travel style (Adventure, Cultural, Relaxation, Family, Balanced), budget, and preferences
+
+### 📊 Dynamic Dashboard
+- **Trip Management** — Full CRUD: Create, View, Edit, Delete trips with real-time database persistence
+- **Analytics Charts** — Interactive Recharts graphs showing monthly trip activity and eco-scores
+- **Sustainability Tracking** — CO₂ savings calculation, eco-score averages, sustainability pie chart breakdown
+- **Search & Filter** — Real-time search across trips by destination or tags
+
+### 🗺️ Real-Time Integrations
+- **Live Weather** — Current temperature + 5-day forecast with automated packing suggestions (Open-Meteo API)
+- **Interactive Maps** — Leaflet/OpenStreetMap with Overpass API spatial queries for nearby facilities
+- **Nearby Places Finder** — Search restaurants, hospitals, ATMs, fuel stations with 1-click Google Maps navigation
+- **Dynamic Photos** — Destination-specific images from Unsplash and Wikipedia Commons
+
+### 💳 Booking & Payment
+- **Multi-Step Checkout** — UPI/GPay, Credit/Debit Cards, Net Banking payment options
+- **Promo Codes** — Working discount codes (`SMARTTRIP10`, `WELCOME10`) for 10% off
+- **Booking Receipts** — Instant receipt generation with booking reference, traveler details, and payment summary
+
+### 📱 UI/UX
+- **Fully Responsive** — Works seamlessly on mobile, tablet, and desktop
+- **Dark/Light Theme** — System-aware theme toggle with smooth transitions
+- **Micro-Animations** — Hover effects, loading states, page transitions throughout
+- **Component Library** — Custom-built UI kit (Button, Input, Modal, Toast, Loader)
+- **Error Handling** — Error Boundary, toast notifications, empty states, and 404 page
 
 ---
 
@@ -56,162 +80,333 @@ Each tier generates **structured JSON** with itinerary, famous places, food reco
 |-------|-----------|---------|
 | **Frontend** | React 18, Vite, Tailwind CSS | Single Page Application, responsive UI |
 | **Backend** | Python 3.11, FastAPI, Uvicorn | Async REST APIs, auth, rate limiting |
-| **AI & ML** | Google Gemini API, Ollama, HuggingFace | Structured itinerary generation |
-| **Database** | PostgreSQL (Supabase) / SQLite | Relational persistence for users & trips |
-| **Maps & GIS** | Leaflet, OpenStreetMap, Overpass API | Geocoding, spatial queries, map rendering |
-| **Weather** | Open-Meteo API | Real-time forecasts, no API key needed |
-| **Media** | Wikipedia Commons, Unsplash Source | Dynamic location-specific photos |
-| **Auth** | JWT (python-jose), Google OAuth 2.0 | Secure token-based authentication |
-| **Deployment** | Vercel (Frontend), Render (Backend) | Production cloud hosting |
+| **AI Engine** | Google Gemini API (gemini-2.0-flash) | Structured itinerary generation |
+| **Database** | PostgreSQL (Supabase) / SQLite fallback | Relational persistence for users, trips, activity logs |
+| **Maps & GIS** | Leaflet, OpenStreetMap, Overpass API | Geocoding, spatial queries, interactive map rendering |
+| **Weather** | Open-Meteo API | Real-time forecasts (no API key needed) |
+| **Media** | Unsplash Source, Wikipedia Commons | Dynamic destination-specific photos |
+| **Auth** | JWT (python-jose), bcrypt, Google OAuth 2.0 | Secure token-based authentication |
+| **Charts** | Recharts | Dashboard analytics & sustainability visualizations |
+| **Deployment** | Vercel (Frontend), Render (Backend) | Production cloud hosting with CI/CD |
 
 ---
-## ⚙️ Local Development Setup
+
+## 📁 Architecture & Folder Structure
+
+```
+SmartTrip-Planner/
+├── frontend/                          # React + Vite SPA
+│   ├── src/
+│   │   ├── components/                # Reusable UI components
+│   │   │   ├── ui/                    # Design system (Button, Input, Modal, Toast, Loader)
+│   │   │   ├── Navbar.jsx             # Navigation bar with auth state
+│   │   │   ├── Footer.jsx             # Site footer with links
+│   │   │   ├── BookingModal.jsx        # Multi-step payment checkout
+│   │   │   ├── NewTripModal.jsx        # Quick trip creation form
+│   │   │   ├── EditTripModal.jsx       # Edit existing trip
+│   │   │   ├── TripDetailsModal.jsx    # Detailed trip view with images
+│   │   │   ├── ConfirmDialog.jsx       # Delete confirmation dialog
+│   │   │   ├── NearbyPlaces.jsx        # Map + facility finder (Overpass API)
+│   │   │   ├── WeatherWidget.jsx       # Live weather + packing tips
+│   │   │   ├── LocationImageGallery.jsx # Dynamic destination photos
+│   │   │   ├── ShareTripModal.jsx      # WhatsApp & link sharing
+│   │   │   ├── ServiceHub.jsx          # MakeMyTrip-style search tabs
+│   │   │   ├── Hero.jsx               # Landing page hero section
+│   │   │   ├── OffersBanner.jsx        # Promotional discount banners
+│   │   │   ├── ProtectedRoute.jsx      # Auth guard wrapper
+│   │   │   └── ErrorBoundary.jsx       # React error boundary
+│   │   ├── pages/                     # Route-level page components
+│   │   │   ├── Home.jsx               # Landing page
+│   │   │   ├── Login.jsx              # Auth (login/register/Google OAuth)
+│   │   │   ├── Dashboard.jsx          # Trip management & analytics
+│   │   │   ├── PlanTrip.jsx           # AI itinerary generator
+│   │   │   ├── Destinations.jsx       # Destination catalog
+│   │   │   ├── About.jsx             # About page with tech stack
+│   │   │   ├── Showcase.jsx          # UI component showcase
+│   │   │   └── NotFound.jsx          # 404 error page
+│   │   ├── context/                   # React Context providers
+│   │   │   ├── AuthContext.jsx        # Authentication state management
+│   │   │   └── ThemeContext.jsx       # Dark/Light theme management
+│   │   ├── services/                  # API & data services
+│   │   │   ├── api.js                # Centralized HTTP client with JWT
+│   │   │   └── destinationImages.js  # Destination photo & description service
+│   │   ├── App.jsx                   # Root component with routing
+│   │   ├── main.jsx                  # Entry point with providers
+│   │   └── index.css                 # Global styles & Tailwind config
+│   ├── package.json
+│   └── vite.config.js
+│
+├── backend/                           # FastAPI Python Backend
+│   ├── routes/                        # API route handlers
+│   │   ├── auth_routes.py            # POST /register, /login, /google, GET /me
+│   │   ├── trip_routes.py            # CRUD: GET/POST/PUT/DELETE /trips
+│   │   ├── dashboard_routes.py       # GET /dashboard/stats, /dashboard/activity
+│   │   └── ai_routes.py             # POST /ai/generate-itinerary
+│   ├── models/                        # Pydantic request/response schemas
+│   │   ├── user.py                   # UserCreate, UserLogin, Token, GoogleLoginRequest
+│   │   ├── trip.py                   # TripCreate, TripUpdate, TripResponse
+│   │   └── stats.py                  # DashboardStats, DashboardActivity
+│   ├── database/                      # Database layer
+│   │   ├── connection.py             # SQLAlchemy engine + session factory
+│   │   └── models.py                # ORM models (UserDB, TripDB, ActivityLogDB)
+│   ├── auth/                          # Authentication utilities
+│   │   └── utils.py                  # JWT creation/verification, bcrypt, Google OAuth
+│   ├── services/                      # Business logic
+│   │   └── ai_service.py            # Multi-tier AI itinerary generation (661 lines)
+│   ├── data/
+│   │   └── store.py                  # Database seeding (demo data)
+│   ├── middleware/
+│   │   └── __init__.py               # SlowAPI rate limiter config
+│   ├── server.py                      # FastAPI app entry point
+│   ├── config.py                      # Environment variable configuration
+│   └── requirements.txt              # Python dependencies
+│
+├── PROMPTS.md                         # AI prompt engineering documentation
+├── render.yaml                        # Render deployment config
+└── README.md                          # This file
+```
+
+---
+
+## ⚙️ Setup Instructions (Run Locally)
 
 ### Prerequisites
-- Node.js (v18+) & npm (v9+)
-- Python (v3.10+) & pip
+- **Node.js** v18+ & npm v9+
+- **Python** v3.10+ & pip
 
-### Backend Setup
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Srishtiaideveloper/SmartTrip-Planner.git
+cd SmartTrip-Planner
+```
+
+### 2. Backend Setup
 
 ```bash
 cd backend
+
+# Create and activate virtual environment
 python -m venv venv
 
-# Activate virtual environment
 # Windows:
 venv\Scripts\activate
 # macOS/Linux:
 source venv/bin/activate
 
+# Install dependencies
 pip install -r requirements.txt
 
+# Configure environment variables
 cp .env.example .env
+# Edit .env and add your keys (see Environment Variables table below)
 
+# Start the server
 uvicorn server:app --reload --port 8000
 ```
 
 API available at `http://localhost:8000` | Swagger UI at `http://localhost:8000/docs`
 
-### Frontend Setup
+### 3. Frontend Setup
 
 ```bash
 cd frontend
+
+# Install dependencies
 npm install
+
+# Configure environment variables
 cp .env.example .env
+# Edit .env: set VITE_API_BASE_URL=http://localhost:8000
+
+# Start development server
 npm run dev
 ```
 
-App available at `http://localhost:5173/`
+App available at `http://localhost:5173`
 
-> **Note:** The Vite dev server proxies `/api` requests to `http://localhost:8000` automatically.
+### Environment Variables
 
----
-
-## 🚀 Production Deployment
-
-### Backend → Render
-
-1. Go to [render.com](https://render.com) → **New Web Service** → Connect GitHub repo
-2. **Root Directory:** `backend`
-3. **Build Command:** `pip install -r requirements.txt`
-4. **Start Command:** `uvicorn server:app --host 0.0.0.0 --port $PORT`
-5. Add environment variables in Render dashboard:
-
-| Variable | Value |
-|----------|-------|
-| `SECRET_KEY` | Generate a secure random 64-char hex string |
-| `ALGORITHM` | `HS256` |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` |
-| `FRONTEND_ORIGIN` | `https://your-app.vercel.app` |
-| `GOOGLE_CLIENT_ID` | Your Google OAuth client ID |
-| `GEMINI_API_KEY` | Your Google Gemini API key |
-| `DB_HOST` | Supabase host |
-| `DB_PORT` | `5432` |
-| `DB_NAME` | `postgres` |
-| `DB_USER` | `postgres` |
-| `DB_PASSWORD` | Your Supabase password |
-
-### Frontend → Vercel
-
-1. Go to [vercel.com](https://vercel.com) → **New Project** → Import GitHub repo
-2. **Root Directory:** `frontend`
-3. **Framework Preset:** Vite
-4. **Build Command:** `npm run build`
-5. **Output Directory:** `dist`
-6. Add environment variables:
-
-| Variable | Value |
-|----------|-------|
-| `VITE_GOOGLE_CLIENT_ID` | Your Google OAuth client ID |
-| `VITE_API_BASE_URL` | `https://your-backend.onrender.com` |
-
-### Post-Deployment
-
-- Update `FRONTEND_ORIGIN` on Render to match your Vercel URL
-- Add Vercel URL to **Google Cloud Console → OAuth → Authorized JavaScript Origins**
-
-### Known Free-Tier Limitations
-
-- **Render:** Free tier spins down after 15 minutes of inactivity. First request after idle takes ~30-60 seconds to wake up.
-- **Supabase:** Free tier has connection limits. The app falls back to local SQLite if PostgreSQL is unavailable.
-- **Gemini API:** Free tier has rate limits. The app cascades through Ollama → HuggingFace → Offline Template automatically.
+| Variable | Where | Description |
+|----------|-------|-------------|
+| `SECRET_KEY` | Backend `.env` | JWT signing key (64-char hex string) |
+| `GEMINI_API_KEY` | Backend `.env` | Google Gemini API key from [AI Studio](https://aistudio.google.com) |
+| `GOOGLE_CLIENT_ID` | Backend `.env` | Google OAuth Client ID |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Backend `.env` | PostgreSQL (Supabase) credentials |
+| `FRONTEND_ORIGIN` | Backend `.env` | Frontend URL for CORS (e.g., `http://localhost:5173`) |
+| `VITE_API_BASE_URL` | Frontend `.env` | Backend API URL (e.g., `http://localhost:8000`) |
+| `VITE_GOOGLE_CLIENT_ID` | Frontend `.env` | Google OAuth Client ID |
 
 ---
 
-## 🔗 API Endpoints
+## 🔗 API Documentation
+
+**Interactive Swagger UI:** [https://smarttrip-api.onrender.com/docs](https://smarttrip-api.onrender.com/docs)
+
+### Endpoints Summary
 
 | # | Method | Endpoint | Auth | Description |
 |---|--------|----------|------|-------------|
 | 1 | `GET` | `/api/health` | No | Health check & system status |
-| 2 | `POST` | `/api/auth/register` | No | Register new user |
-| 3 | `POST` | `/api/auth/login` | No | Login → JWT token |
-| 4 | `POST` | `/api/auth/google` | No | Google OAuth login |
-| 5 | `GET` | `/api/auth/me` | Yes | Get current user profile |
-| 6 | `GET` | `/api/trips` | Yes | List all user trips |
-| 7 | `GET` | `/api/trips/{id}` | Yes | Get single trip details |
-| 8 | `POST` | `/api/trips` | Yes | Create new trip |
-| 9 | `PUT` | `/api/trips/{id}` | Yes | Update existing trip |
-| 10 | `DELETE` | `/api/trips/{id}` | Yes | Delete trip |
+| 2 | `POST` | `/api/auth/register` | No | Register new user account |
+| 3 | `POST` | `/api/auth/login` | No | Login with email/password → JWT token |
+| 4 | `POST` | `/api/auth/google` | No | Google OAuth login with ID token |
+| 5 | `GET` | `/api/auth/me` | Yes | Get current authenticated user profile |
+| 6 | `GET` | `/api/trips` | Yes | List all trips for current user |
+| 7 | `GET` | `/api/trips/{id}` | Yes | Get single trip by ID |
+| 8 | `POST` | `/api/trips` | Yes | Create a new trip |
+| 9 | `PUT` | `/api/trips/{id}` | Yes | Update an existing trip |
+| 10 | `DELETE` | `/api/trips/{id}` | Yes | Delete a trip |
 | 11 | `GET` | `/api/trips/search?q=` | Yes | Search trips by keyword |
-| 12 | `POST` | `/api/ai/generate-itinerary` | Yes | Generate AI itinerary |
-| 13 | `GET` | `/api/dashboard/stats` | Yes | Dashboard analytics |
-| 14 | `GET` | `/api/dashboard/activity` | Yes | Monthly activity chart data |
+| 12 | `POST` | `/api/ai/generate-itinerary` | Yes | Generate AI-powered itinerary |
+| 13 | `GET` | `/api/dashboard/stats` | Yes | Dashboard statistics (trips, eco-score, CO₂) |
+| 14 | `GET` | `/api/dashboard/activity` | Yes | Monthly activity & sustainability chart data |
 
----
+### Example: Generate AI Itinerary
 
-## 📊 Available Pages
+**Request:**
+```bash
+curl -X POST https://smarttrip-api.onrender.com/api/ai/generate-itinerary \
+  -H "Authorization: Bearer <JWT_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "destination": "Manali",
+    "duration": 5,
+    "budget": 15000,
+    "travel_style": "Adventure",
+    "eco_focus": true,
+    "preferences": "trekking, photography"
+  }'
+```
 
-| Page | Route | Description |
-|------|-------|-------------|
-| Home | `/` | Hero with ServiceHub, features, offers, testimonials |
-| About | `/about` | Mission, values, tech stack, team |
-| Destinations | `/destinations` | Destination cards with reviews & filters |
-| Plan Trip | `/plan` | AI itinerary with weather, map, photos, sharing |
-| Dashboard | `/dashboard` | Trip management, analytics, charts, eco-scores |
-| Login | `/login` | Sign in / Sign up + Google OAuth |
+**Response (truncated):**
+```json
+{
+  "success": true,
+  "itinerary": {
+    "destination": "Manali, Himachal Pradesh",
+    "duration": "5 days",
+    "eco_score": 92,
+    "budget_summary": { "total": "₹14,500", "daily_avg": "₹2,900" },
+    "days": [
+      {
+        "day": 1,
+        "theme": "Arrival & Old Manali Exploration",
+        "activities": [
+          { "time": "Morning", "activity": "Arrive at Manali Bus Stand", "eco_tip": "Use state bus over private taxi" }
+        ]
+      }
+    ],
+    "highlights": ["Rohtang Pass Trek", "Solang Valley Paragliding", "Old Manali Cafes"],
+    "tags": ["Mountains", "Adventure", "Snow"]
+  },
+  "ai_model": "gemini-2.0-flash"
+}
+```
 
 ---
 
 ## 🗄️ Database Schema
 
-Uses **PostgreSQL (Supabase)** with **SQLAlchemy ORM** (auto-fallback to SQLite).
+Uses **PostgreSQL (Supabase)** with **SQLAlchemy ORM**. Auto-fallback to SQLite for local development.
 
 | Table | Description | Key Columns |
 |-------|-------------|-------------|
-| `users` | User accounts | id, name, email, hashed_password, provider, created_at |
-| `trips` | Travel plans | id, destination, duration, budget, eco_score, status, user_id (FK) |
-| `activity_logs` | Dashboard activity | id, month, trips, eco, user_id (FK) |
+| `users` | User accounts | `id`, `name`, `email`, `hashed_password`, `provider`, `created_at` |
+| `trips` | Travel plans | `id`, `destination`, `duration`, `budget`, `eco_score`, `status`, `tags`, `activities`, `user_id` (FK) |
+| `activity_logs` | Dashboard analytics | `id`, `month`, `trips`, `eco`, `user_id` (FK) |
 
 ---
 
-## 🎯 Project Goal
+## 🤖 AI Architecture — Multi-Tier Fallback
 
-Simplify travel planning by providing intelligent, personalized, and sustainable travel recommendations while supporting eco-friendly tourism — combining the convenience of MakeMyTrip with the intelligence of AI.
+The AI engine uses a cascading fallback strategy guaranteeing **100% response success**:
+
+```
+User Request
+    ↓
+┌─────────────────────────────────┐
+│  Tier 1: Google Gemini AI       │  ← Primary (gemini-2.0-flash → flash-lite → flash-latest)
+│  (3 model variants tried)       │
+└───────────┬─────────────────────┘
+            ↓ (Quota/API error)
+┌─────────────────────────────────┐
+│  Tier 2: Ollama Local LLM      │  ← llama3.2 / mistral / deepseek
+└───────────┬─────────────────────┘
+            ↓ (Unavailable)
+┌─────────────────────────────────┐
+│  Tier 3: HuggingFace API       │  ← Mistral-7B (free, open-source)
+└───────────┬─────────────────────┘
+            ↓ (Network failure)
+┌─────────────────────────────────┐
+│  Tier 4: Offline Template       │  ← Smart rule-based generator ✅
+│  Engine (never fails)           │
+└─────────────────────────────────┘
+```
+
+Each tier generates structured JSON with: day-wise itinerary, famous places, food recommendations, shopping spots, local travel tips, GPS coordinates, and budget breakdown.
+
+---
+
+## ⚠️ Known Limitations
+
+| Limitation | Details |
+|-----------|---------|
+| **Render Cold Start** | Free-tier backend spins down after 15 min of inactivity. First request after idle takes ~30–60 seconds. |
+| **Supabase Free Tier** | Connection limits on free plan. App auto-falls back to local SQLite if PostgreSQL is unavailable. |
+| **Gemini API Rate Limits** | Free-tier has daily/per-minute quotas. App cascades through 3 additional AI fallback tiers. |
+| **Payment Gateway** | Simulated payment flow for demonstration purposes. No real transactions are processed. |
+| **Booking System** | Trip booking updates status to "confirmed" with reference ID — not connected to real hotel/transport APIs. |
+| **Weather Data** | Uses Open-Meteo (free, no key). Coordinates are approximate for destination centers. |
+
+---
+
+## 🏗️ Deployment
+
+### Frontend → Vercel
+- **Framework:** Vite
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Environment Variables:** `VITE_API_BASE_URL`, `VITE_GOOGLE_CLIENT_ID`
+
+### Backend → Render
+- **Runtime:** Python 3.11
+- **Build Command:** `pip install -r requirements.txt`
+- **Start Command:** `uvicorn server:app --host 0.0.0.0 --port $PORT`
+- **Environment Variables:** See table above
+
+---
+
+## 🙏 Credits & Acknowledgements
+
+| Resource | Usage |
+|----------|-------|
+| **Google Gemini AI** | Primary AI engine for itinerary generation |
+| **Supabase** | PostgreSQL database hosting |
+| **Vercel & Render** | Frontend & backend cloud deployment |
+| **Tailwind CSS** | Utility-first CSS framework |
+| **Recharts** | Dashboard analytics visualizations |
+| **Leaflet & OpenStreetMap** | Interactive map rendering & geocoding |
+| **Open-Meteo** | Free weather forecast API |
+| **Unsplash** | Destination photography |
+| **Lucide Icons** | UI iconography |
+| **TBI-GEU Internship** | Industry internship program guidance |
 
 ---
 
 ## 👩‍💻 Developer
 
-**Srishti Bisht** — B.Tech Computer Science & Engineering
+**Srishti Bisht** — B.Tech Computer Science & Engineering, 4th Year
+
+- 📧 Email: srishti1562@gmail.com
+- 🔗 GitHub: [github.com/Srishtiaideveloper](https://github.com/Srishtiaideveloper)
 
 ---
+
+<div align="center">
+
+*Built with ❤️ as part of the TBI-GEU Industry Internship Program (10-Week Cohort)*
+
+**⭐ Star this repo if you found it useful!**
+
+</div>
