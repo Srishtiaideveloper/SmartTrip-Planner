@@ -389,11 +389,3 @@ Each tier generates structured JSON with: day-wise itinerary, famous places, foo
 
 **Srishti** 
 ---
-
-<div align="center">
-
-*Built with ❤️ as part of the TBI-GEU Industry Internship Program (10-Week Cohort)*
-
-**⭐ Star this repo if you found it useful!**
-
-</div>
