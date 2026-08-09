@@ -283,7 +283,7 @@ function DestinationCard({ dest, isDark }) {
 
         {/* CTA */}
         <Link
-          to="/dashboard"
+          to={`/plan?dest=${encodeURIComponent(dest.name + ', ' + dest.state)}`}
           className={`group/btn flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 bg-gradient-to-r ${dest.gradient} text-white hover:shadow-lg hover:shadow-emerald-500/25 active:scale-[0.98]`}
         >
           Plan This Trip

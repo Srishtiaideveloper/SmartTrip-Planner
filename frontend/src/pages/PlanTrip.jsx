@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { getDestinationImages } from '../services/destinationImages';
@@ -35,11 +35,12 @@ const POPULAR_DESTINATIONS = [
 
 export default function PlanTrip() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const toast = useToast();
   const { isDark } = useTheme();
 
-  // Form state
-  const [destination, setDestination] = useState('');
+  // Form state — pre-fill destination from URL if coming from Destinations page
+  const [destination, setDestination] = useState(searchParams.get('dest') || '');
   const [duration, setDuration] = useState(3);
   const [budget, setBudget] = useState(15000);
   const [travelStyle, setTravelStyle] = useState('Balanced');
@@ -53,6 +54,7 @@ export default function PlanTrip() {
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savedTrip, setSavedTrip] = useState(null);
 
   const handleGenerate = async (e) => {
     e.preventDefault();
@@ -124,6 +126,48 @@ export default function PlanTrip() {
       await apiPost('/trips', tripData);
       toast.success('Trip saved to your dashboard! 🗺️');
       setTimeout(() => navigate('/dashboard'), 1000);
+    } catch (err) {
+      toast.error('Failed to save trip: ' + err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Book Trip — first save to DB so it gets a real ID, then open BookingModal
+  const handleBookTrip = async () => {
+    if (!itinerary) return;
+    setSaving(true);
+
+    try {
+      const highlights = Array.isArray(itinerary.highlights)
+        ? itinerary.highlights.map(h => typeof h === 'string' ? h : (h?.name || h?.title || String(h)))
+        : [];
+      const tags = Array.isArray(itinerary.tags)
+        ? itinerary.tags.map(t => typeof t === 'string' ? t : String(t)).slice(0, 5)
+        : highlights.slice(0, 3);
+      const budgetStr = itinerary.budget_summary?.total
+        ? String(itinerary.budget_summary.total)
+        : `₹${budget.toLocaleString('en-IN')}`;
+      const durationStr = typeof itinerary.duration === 'string'
+        ? itinerary.duration
+        : `${duration} days`;
+
+      const tripData = {
+        destination: itinerary.destination || destination.trim(),
+        duration: durationStr,
+        budget: budgetStr,
+        eco_score: Math.min(100, Math.max(0, parseInt(itinerary.eco_score) || 75)),
+        status: 'planning',
+        date: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+        tags,
+        activities: highlights.slice(0, 6),
+        image: '🌍',
+        state: itinerary.state || '',
+        rating: 0,
+      };
+      const created = await apiPost('/trips', tripData);
+      setSavedTrip(created);
+      setIsBookingOpen(true);
     } catch (err) {
       toast.error('Failed to save trip: ' + err.message);
     } finally {
@@ -688,7 +732,8 @@ export default function PlanTrip() {
                       )}
                     </button>
                     <button
-                      onClick={() => setIsBookingOpen(true)}
+                      onClick={handleBookTrip}
+                      disabled={saving}
                       className="flex-1 px-5 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white flex items-center justify-center gap-2 text-sm font-bold shadow-lg shadow-blue-500/25"
                     >
                       <Ticket className="w-4 h-4" />
@@ -738,8 +783,12 @@ export default function PlanTrip() {
 
       <BookingModal
         isOpen={isBookingOpen}
-        trip={itinerary}
+        trip={savedTrip}
         onClose={() => setIsBookingOpen(false)}
+        onBookingSuccess={() => {
+          toast.success('Trip booked! Redirecting to dashboard...');
+          setTimeout(() => navigate('/dashboard'), 1500);
+        }}
       />
 
       <ShareTripModal
