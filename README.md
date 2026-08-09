@@ -15,9 +15,9 @@
 
 ## 📸 Screenshots
 
-| Home Page | AI Trip Planner |
+| Home Page |  -
 |:---------:|:---------------:|
-| ![Home Page](ss_homepage.png) | ![Destinations](ss_destinations.png) |
+| ![Home Page](ss_homepage.png) |
 
 | Login & Authentication | API Documentation (Swagger) |
 |:----------------------:|:---------------------------:|
