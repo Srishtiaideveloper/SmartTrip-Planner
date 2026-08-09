@@ -8,7 +8,6 @@
 
 [![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Vercel-00C853?style=for-the-badge&logo=vercel)](https://smart-trip-planner-gkf3.vercel.app)
 [![API](https://img.shields.io/badge/📡_Live_API-Render-4351E8?style=for-the-badge&logo=render)](https://smarttrip-api.onrender.com/docs)
-[![Demo Video](https://img.shields.io/badge/🎬_Demo_Video-YouTube-FF0000?style=for-the-badge&logo=youtube)](https://youtube.com/watch?v=YOUR_VIDEO_ID)
 
 </div>
 
