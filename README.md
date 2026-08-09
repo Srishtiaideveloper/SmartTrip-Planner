@@ -26,14 +26,6 @@
 
 ---
 
-## 🎬 Demo Video
-
-> **🔗 YouTube (Unlisted):** [https://youtube.com/watch?v=YOUR_VIDEO_ID](https://youtube.com/watch?v=YOUR_VIDEO_ID)
->
-> *5-minute walkthrough covering: app introduction, user registration & login, AI itinerary generation, dashboard analytics, and a brief code tour.*
-
----
-
 ## ✨ Features
 
 ### 🔐 Authentication & Security
@@ -396,11 +388,7 @@ Each tier generates structured JSON with: day-wise itinerary, famous places, foo
 
 ## 👩‍💻 Developer
 
-**Srishti Bisht** — B.Tech Computer Science & Engineering, 4th Year
-
-- 📧 Email: srishti1562@gmail.com
-- 🔗 GitHub: [github.com/Srishtiaideveloper](https://github.com/Srishtiaideveloper)
-
+**Srishti** 
 ---
 
 <div align="center">
