@@ -264,6 +264,14 @@ function Dashboard() {
     return completedTrips;
   }, [trips, searchQuery, activeTab, completedTrips]);
 
+  const ecoStatusLabel = useMemo(() => {
+    const score = statsData?.eco_score || 0;
+    if (!trips.length || score === 0) return 'No data';
+    if (score >= 85) return 'Excellent';
+    if (score >= 70) return 'Good';
+    return 'Moderate';
+  }, [statsData, trips.length]);
+
   const tabs = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
     { id: 'trips', label: 'My Trips', icon: Map },
@@ -283,16 +291,6 @@ function Dashboard() {
     cardHoverBg: isDark ? 'hover:bg-white/[0.05]' : 'hover:bg-white/80',
     cardHoverBorder: isDark ? 'hover:border-white/10' : 'hover:border-slate-300',
   };
-
-  // Keep every hook above the conditional loading/error returns.
-  // Otherwise the dashboard changes hook count after its first data load.
-  const ecoStatusLabel = useMemo(() => {
-    const score = statsData?.eco_score || 0;
-    if (!trips.length || score === 0) return 'No data';
-    if (score >= 85) return 'Excellent';
-    if (score >= 70) return 'Good';
-    return 'Moderate';
-  }, [statsData, trips.length]);
 
   // ── Loading State ──
   if (authLoading || loadingData) {

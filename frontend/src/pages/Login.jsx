@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { Loader } from '../components/ui';
@@ -14,6 +14,7 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rateLimitError, setRateLimitError] = useState('');
+  const [googleError, setGoogleError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -21,89 +22,87 @@ function Login() {
   });
 
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const { login, register, googleLogin, isAuthenticated } = useAuth();
   const googleBtnRef = useRef(null);
 
+  const redirectTarget = location.state?.from
+    ? `${location.state.from.pathname}${location.state.from.search || ''}`
+    : '/dashboard';
+
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/dashboard');
+      navigate(redirectTarget, { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, redirectTarget]);
 
   // Initialize Google Identity Services
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
 
-    const renderGoogleBtn = () => {
-      if (window.google?.accounts?.id && googleBtnRef.current) {
-        try {
-          window.google.accounts.id.initialize({
-            client_id: GOOGLE_CLIENT_ID,
-            callback: handleGoogleResponse,
-          });
-          googleBtnRef.current.innerHTML = '';
-          window.google.accounts.id.renderButton(googleBtnRef.current, {
-            theme: 'filled_black',
-            size: 'large',
-            // Google expects a pixel number (maximum 400), not a percentage
-            width: Math.min(googleBtnRef.current.offsetWidth || 320, 400),
-            text: isLogin ? 'signin_with' : 'signup_with',
-            shape: 'pill',
-          });
-        } catch (e) {
-          console.warn('Google button render warning:', e);
-        }
+    const initGoogle = () => {
+      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
+      try {
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleResponse,
+        });
+        googleBtnRef.current.innerHTML = '';
+        const buttonWidth = Math.min(googleBtnRef.current.offsetWidth || 320, 400);
+        window.google.accounts.id.renderButton(googleBtnRef.current, {
+          theme: 'filled_black',
+          size: 'large',
+          width: buttonWidth,
+          text: isLogin ? 'signin_with' : 'signup_with',
+          shape: 'pill',
+        });
+      } catch (e) {
+        console.warn('Google button render warning:', e);
       }
     };
 
     if (window.google?.accounts?.id) {
-      renderGoogleBtn();
+      initGoogle();
       return;
     }
 
-    const src = 'https://accounts.google.com/gsi/client';
-    let script = document.querySelector(`script[src="${src}"]`);
+    let script = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
     if (!script) {
       script = document.createElement('script');
-      script.src = src;
+      script.src = 'https://accounts.google.com/gsi/client';
       script.async = true;
       script.defer = true;
+      script.onerror = () => {
+        setGoogleError('Could not load Google Sign-In. Please use email and password.');
+      };
       document.head.appendChild(script);
     }
-    const handleScriptError = () => {
-      script.remove(); // allows a fresh attempt on the next visit
-      toast.error('Could not load Google Sign-In. Please use email and password.');
-    };
-    script.addEventListener('load', renderGoogleBtn);
-    script.addEventListener('error', handleScriptError);
-    return () => {
-      script.removeEventListener('load', renderGoogleBtn);
-      script.removeEventListener('error', handleScriptError);
-    };
-  }, [isLogin, GOOGLE_CLIENT_ID]);
+    script.addEventListener('load', initGoogle);
+    return () => script.removeEventListener('load', initGoogle);
+  }, [isLogin]);
 
   const handleGoogleResponse = async (response) => {
     if (!response?.credential) {
-      toast.error('Google Sign-In did not return a credential. Please try again.');
+      setGoogleError('Google Sign-In did not return a credential. Please try again.');
       return;
     }
     setIsSubmitting(true);
     setRateLimitError('');
-    let timer;
+    setGoogleError('');
     try {
-      // Stop the spinner if the server never answers
-      const timeout = new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error('Sign-in timed out. Please try again.')), 60000);
-      });
+      const timeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Sign-in timed out. Please try again.')), 15000)
+      );
       await Promise.race([googleLogin(response.credential), timeout]);
       toast.success('Signed in with Google successfully! 🎉');
-      setTimeout(() => navigate('/dashboard'), 800);
+      navigate(redirectTarget, { replace: true });
     } catch (err) {
-      toast.error(err.message || 'Google sign-in failed');
+      const msg = err?.message || 'Google Sign-In failed. Please try email and password.';
+      setGoogleError(msg);
+      toast.error(msg);
     } finally {
-      clearTimeout(timer);
       setIsSubmitting(false);
     }
   };
@@ -140,8 +139,8 @@ function Login() {
         await register(formData.name, formData.email, formData.password);
         toast.success('Account created successfully! Welcome aboard 🎉');
       }
-      // Redirect to dashboard after short delay for toast visibility
-      setTimeout(() => navigate('/dashboard'), 800);
+      // Redirect to intended page (or dashboard) after short delay for toast visibility
+      setTimeout(() => navigate(redirectTarget, { replace: true }), 800);
     } catch (err) {
       const message = err.message || 'Something went wrong. Please try again.';
       // Check for rate limit error (429) — backend allows 5 requests per minute
@@ -247,11 +246,11 @@ function Login() {
                   </p>
                 </div>
 
-                {/* Rate Limit Warning */}
-                {rateLimitError && (
+                {/* Rate Limit / Google Auth Warning */}
+                {(rateLimitError || googleError) && (
                   <div className="flex items-center gap-2 p-3 mb-4 rounded-lg bg-red-500/10 border border-red-500/20">
                     <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
-                    <p className="text-xs text-red-400">{rateLimitError}</p>
+                    <p className="text-xs text-red-400">{rateLimitError || googleError}</p>
                   </div>
                 )}
 

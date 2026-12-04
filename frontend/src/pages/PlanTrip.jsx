@@ -57,6 +57,7 @@ export default function PlanTrip() {
   // AI state
   const [loading, setLoading] = useState(false);
   const [itinerary, setItinerary] = useState(null);
+  const [aiModel, setAiModel] = useState('');
   const [expandedDay, setExpandedDay] = useState(0);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -73,6 +74,7 @@ export default function PlanTrip() {
 
     setLoading(true);
     setItinerary(null);
+    setAiModel('');
     setSavedTrip(null);
 
     try {
@@ -85,6 +87,7 @@ export default function PlanTrip() {
         preferences,
       });
       setItinerary(res.itinerary);
+      setAiModel(res.ai_model || '');
       setExpandedDay(0);
       toast.success('AI itinerary generated! 🎉');
     } catch (err) {
@@ -221,7 +224,7 @@ export default function PlanTrip() {
                 {/* Duration */}
                 <div>
                   <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                    <Calendar className="w-4 h-4 inline mr-1.5 text-emerald-500" /> Duration: {duration} days
+                    <Calendar className="w-4 h-4 inline mr-1.5 text-emerald-500" /> Duration: {duration} {duration === 1 ? 'day' : 'days'}
                   </label>
                   <input
                     type="range"
@@ -400,10 +403,14 @@ export default function PlanTrip() {
                           <h2 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                             {itinerary.destination || destination}
                           </h2>
-                          {itinerary._ai_provider && (
-                            <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[11px] font-semibold text-cyan-400 flex items-center gap-1">
+                          {(aiModel || itinerary._ai_provider) && (
+                            <span className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold flex items-center gap-1 ${
+                              (aiModel || itinerary._ai_provider).toLowerCase().includes('template')
+                                ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
+                                : 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400'
+                            }`}>
                               <Sparkles className="w-3 h-3" />
-                              {itinerary._ai_provider}
+                              {aiModel || itinerary._ai_provider}
                             </span>
                           )}
                         </div>

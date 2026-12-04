@@ -19,6 +19,7 @@ const destinations = [
     ecoScore: 92,
     rating: 4.8,
     tags: ['Mountains', 'Adventure', 'Snow'],
+    services: ['hotels', 'cabs', 'packages'],
     activities: ['Rohtang Pass', 'Solang Valley', 'Old Manali', 'Paragliding'],
     gradient: 'from-blue-500 to-cyan-500',
     emoji: '🏔️',
@@ -34,6 +35,7 @@ const destinations = [
     ecoScore: 85,
     rating: 4.6,
     tags: ['Beach', 'Nightlife', 'Heritage'],
+    services: ['hotels', 'flights', 'cabs', 'packages'],
     activities: ['Beach Hopping', 'Water Sports', 'Old Goa Churches', 'Spice Plantation'],
     gradient: 'from-amber-500 to-orange-500',
     emoji: '🏖️',
@@ -49,6 +51,7 @@ const destinations = [
     ecoScore: 90,
     rating: 4.7,
     tags: ['Heritage', 'Culture', 'Architecture'],
+    services: ['hotels', 'flights', 'cabs', 'packages'],
     activities: ['Amber Fort', 'Hawa Mahal', 'City Palace', 'Jantar Mantar'],
     gradient: 'from-pink-500 to-rose-500',
     emoji: '🏰',
@@ -64,6 +67,7 @@ const destinations = [
     ecoScore: 96,
     rating: 4.9,
     tags: ['Nature', 'Wellness', 'Backwaters'],
+    services: ['hotels', 'flights', 'cabs', 'packages'],
     activities: ['Houseboat Stay', 'Ayurveda Spa', 'Tea Garden Tour', 'Kathakali Show'],
     gradient: 'from-emerald-500 to-teal-500',
     emoji: '🌴',
@@ -79,6 +83,7 @@ const destinations = [
     ecoScore: 94,
     rating: 4.5,
     tags: ['Spiritual', 'History', 'Culture'],
+    services: ['hotels', 'flights', 'cabs', 'packages'],
     activities: ['Ganga Aarti', 'Boat Ride at Dawn', 'Temple Walk', 'Silk Shopping'],
     gradient: 'from-orange-500 to-amber-500',
     emoji: '🛕',
@@ -94,6 +99,7 @@ const destinations = [
     ecoScore: 88,
     rating: 4.9,
     tags: ['Adventure', 'Nature', 'Road Trip'],
+    services: ['hotels', 'flights', 'cabs', 'packages'],
     activities: ['Pangong Lake', 'Khardung La Pass', 'Nubra Valley', 'Monastery Visit'],
     gradient: 'from-indigo-500 to-blue-500',
     emoji: '🏔️',
@@ -109,6 +115,7 @@ const destinations = [
     ecoScore: 89,
     rating: 4.7,
     tags: ['Romance', 'Heritage', 'Lakes'],
+    services: ['hotels', 'flights', 'cabs', 'packages'],
     activities: ['Lake Pichola Boat Ride', 'City Palace', 'Sajjangarh Fort', 'Vintage Car Museum'],
     gradient: 'from-violet-500 to-purple-500',
     emoji: '🏰',
@@ -124,6 +131,7 @@ const destinations = [
     ecoScore: 91,
     rating: 4.8,
     tags: ['Beach', 'Scuba', 'Island'],
+    services: ['hotels', 'flights', 'packages'],
     activities: ['Scuba Diving', 'Radhanagar Beach', 'Cellular Jail', 'Glass Bottom Boat'],
     gradient: 'from-cyan-500 to-teal-500',
     emoji: '🏝️',
@@ -139,6 +147,7 @@ const destinations = [
     ecoScore: 93,
     rating: 4.6,
     tags: ['Adventure', 'Spiritual', 'Yoga'],
+    services: ['hotels', 'cabs', 'packages'],
     activities: ['River Rafting', 'Bungee Jumping', 'Yoga Retreat', 'Beatles Ashram'],
     gradient: 'from-lime-500 to-emerald-500',
     emoji: '🧘',
@@ -154,6 +163,7 @@ const destinations = [
     ecoScore: 90,
     rating: 4.5,
     tags: ['Hill Station', 'Tea', 'Nature'],
+    services: ['hotels', 'cabs', 'packages'],
     activities: ['Tiger Hill Sunrise', 'Toy Train Ride', 'Tea Garden Visit', 'Peace Pagoda'],
     gradient: 'from-green-500 to-lime-500',
     emoji: '🍵',
@@ -169,6 +179,7 @@ const destinations = [
     ecoScore: 95,
     rating: 4.7,
     tags: ['Heritage', 'History', 'UNESCO'],
+    services: ['hotels', 'cabs', 'packages'],
     activities: ['Temple Exploration', 'Coracle Ride', 'Sunset at Hemakuta', 'Boulder Climbing'],
     gradient: 'from-yellow-500 to-orange-500',
     emoji: '🏛️',
@@ -184,6 +195,7 @@ const destinations = [
     ecoScore: 97,
     rating: 4.8,
     tags: ['Nature', 'Offbeat', 'Eco-Tourism'],
+    services: ['hotels', 'flights', 'cabs', 'packages'],
     activities: ['Living Root Bridge Trek', 'Dawki River', 'Mawlynnong Village', 'Nohkalikai Falls'],
     gradient: 'from-teal-500 to-cyan-500',
     emoji: '🌿',
@@ -327,8 +339,15 @@ export default function Destinations() {
       d.description.toLowerCase().includes(q) ||
       d.tags.some(t => t.toLowerCase().includes(q)) ||
       d.activities.some(a => a.toLowerCase().includes(q));
+    const matchesType =
+      !urlType ||
+      (Array.isArray(d.services)
+        ? d.services.includes(urlType)
+        : Array.isArray(d.tags)
+          ? d.tags.some((t) => t.toLowerCase().includes(urlType.toLowerCase()))
+          : true);
     const matchFilter = activeFilter === 'All' || d.tags.includes(activeFilter);
-    return matchSearch && matchFilter;
+    return matchSearch && matchesType && matchFilter;
   });
 
   const handleClearSearch = () => {
