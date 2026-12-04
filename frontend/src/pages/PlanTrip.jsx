@@ -39,14 +39,27 @@ export default function PlanTrip() {
   const toast = useToast();
   const { isDark } = useTheme();
 
-  // Form state — pre-fill destination from URL (?dest= or ?destination=)
+  // Form state — pre-fill from URL (?dest=, ?days=, ?budget=, ?style=, ?date=, ?guests=)
   const urlDestination = searchParams.get('dest') || searchParams.get('destination') || '';
+  const urlDays = parseInt(searchParams.get('days') || '', 10);
+  const urlBudget = parseInt(searchParams.get('budget') || '', 10);
+  const urlStyle = searchParams.get('style') || '';
+  const urlDate = searchParams.get('date') || '';
+  const urlGuests = searchParams.get('guests') || '';
+
   const [destination, setDestination] = useState(urlDestination);
-  const [duration, setDuration] = useState(3);
-  const [budget, setBudget] = useState(15000);
-  const [travelStyle, setTravelStyle] = useState('Balanced');
+  const [duration, setDuration] = useState(!Number.isNaN(urlDays) && urlDays >= 1 && urlDays <= 14 ? urlDays : 3);
+  const [budget, setBudget] = useState(!Number.isNaN(urlBudget) && urlBudget >= 1000 ? urlBudget : 15000);
+  const [travelStyle, setTravelStyle] = useState(
+    TRAVEL_STYLES.some((s) => s.id === urlStyle) ? urlStyle : 'Balanced'
+  );
   const [ecoFocus, setEcoFocus] = useState(true);
-  const [preferences, setPreferences] = useState('');
+  const [preferences, setPreferences] = useState(() => {
+    const parts = [];
+    if (urlDate) parts.push(`Preferred date: ${urlDate}`);
+    if (urlGuests) parts.push(`Group: ${urlGuests}`);
+    return parts.join(', ');
+  });
 
   useEffect(() => {
     if (urlDestination) {
@@ -59,11 +72,30 @@ export default function PlanTrip() {
   const [itinerary, setItinerary] = useState(null);
   const [aiModel, setAiModel] = useState('');
   const [expandedDay, setExpandedDay] = useState(0);
+  const [isPrinting, setIsPrinting] = useState(false);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedTrip, setSavedTrip] = useState(null);
   const [bookingTrip, setBookingTrip] = useState(null);
+
+  useEffect(() => {
+    const onBeforePrint = () => setIsPrinting(true);
+    const onAfterPrint = () => setIsPrinting(false);
+    window.addEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+    };
+  }, []);
+
+  const handleExportPdf = () => {
+    setIsPrinting(true);
+    setTimeout(() => {
+      window.print();
+    }, 50);
+  };
 
   const handleGenerate = async (e) => {
     e.preventDefault();
@@ -150,13 +182,19 @@ export default function PlanTrip() {
   // BookingModal saves/confirms the trip only after payment completes.
   const handleBookTrip = () => {
     if (!itinerary) return;
-    setBookingTrip(savedTrip?.id ? savedTrip : buildTripPayload());
+    const guestCount = parseInt(String(urlGuests || '').replace(/[^0-9]/g, ''), 10);
+    const baseTrip = savedTrip?.id ? savedTrip : buildTripPayload();
+    setBookingTrip({
+      ...baseTrip,
+      ...(urlDate ? { travelDate: urlDate } : {}),
+      ...(!Number.isNaN(guestCount) && guestCount >= 1 && guestCount <= 6 ? { passengers: guestCount } : {}),
+    });
     setIsBookingOpen(true);
   };
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Navbar />
+      <div className="print:hidden"><Navbar /></div>
 
       <main className="flex-1 pt-24 pb-16 relative overflow-hidden">
         {/* Background */}
@@ -182,7 +220,7 @@ export default function PlanTrip() {
 
           <div className="grid lg:grid-cols-5 gap-8 max-w-7xl mx-auto">
             {/* LEFT: Input Form */}
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 print:hidden">
               <form onSubmit={handleGenerate} className="glass-card p-6 space-y-5 sticky top-28">
                 <h2 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   Plan Your Trip
@@ -490,7 +528,7 @@ export default function PlanTrip() {
                         {expandedDay === idx ? <ChevronUp className="w-5 h-5 text-slate-400" /> : <ChevronDown className="w-5 h-5 text-slate-400" />}
                       </button>
 
-                      {expandedDay === idx && (
+                      {(expandedDay === idx || isPrinting) && (
                         <div className={`px-4 pb-4 space-y-3 border-t ${isDark ? 'border-white/5' : 'border-slate-100'}`}>
                           {/* Activities */}
                           {day.activities && day.activities.map((act, aIdx) => (
@@ -702,7 +740,7 @@ export default function PlanTrip() {
                   />
 
                   {/* Action Buttons */}
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="flex flex-col sm:flex-row gap-3 print:hidden">
                     <button
                       onClick={handleSaveTrip}
                       disabled={saving || !!savedTrip?.id}
@@ -726,7 +764,7 @@ export default function PlanTrip() {
                     </button>
                     <div className="flex gap-2">
                       <button
-                        onClick={() => window.print()}
+                        onClick={handleExportPdf}
                         className={`flex-1 px-4 py-3 rounded-xl font-medium text-sm transition-all border flex items-center justify-center gap-2 ${
                           isDark
                             ? 'border-white/10 text-slate-300 hover:bg-white/5'
@@ -786,10 +824,11 @@ export default function PlanTrip() {
       <ShareTripModal
         isOpen={isShareOpen}
         itinerary={itinerary}
+        shareParams={{ duration, budget, travelStyle }}
         onClose={() => setIsShareOpen(false)}
       />
 
-      <Footer />
+      <div className="print:hidden"><Footer /></div>
     </div>
   );
 }

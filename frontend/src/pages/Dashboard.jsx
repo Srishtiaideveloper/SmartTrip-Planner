@@ -175,6 +175,7 @@ function Dashboard() {
   const [trips, setTrips] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
   const [error, setError] = useState(null);
+  const [showNotifications, setShowNotifications] = useState(false);
 
 
   // Auth redirect is handled by <ProtectedRoute> in App.jsx
@@ -368,10 +369,41 @@ function Dashboard() {
                 />
               </div>
               {/* Notifications */}
-              <button className={`relative p-2.5 rounded-xl glass transition-all duration-300 ${isDark ? 'hover:bg-white/10' : 'hover:bg-slate-100'}`}>
-                <Bell className={`w-5 h-5 ${tc.body}`} />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-400 rounded-full" />
-              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowNotifications((prev) => !prev)}
+                  aria-label="Notifications"
+                  className={`relative p-2.5 rounded-xl glass transition-all duration-300 ${isDark ? 'hover:bg-white/10' : 'hover:bg-slate-100'}`}
+                >
+                  <Bell className={`w-5 h-5 ${tc.body}`} />
+                  {trips.length > 0 && (
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-400 rounded-full" />
+                  )}
+                </button>
+                {showNotifications && (
+                  <div className={`absolute right-0 mt-2 w-72 rounded-2xl border shadow-2xl p-4 z-50 ${
+                    isDark ? 'bg-slate-900 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'
+                  }`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">Trip Notifications</span>
+                      <button type="button" onClick={() => setShowNotifications(false)} className={`text-xs ${tc.subtext}`}>Close</button>
+                    </div>
+                    {trips.length === 0 ? (
+                      <p className={`text-xs ${tc.subtext}`}>No new notifications — create a trip to get started.</p>
+                    ) : (
+                      <ul className="space-y-2 max-h-48 overflow-y-auto">
+                        {trips.slice(0, 3).map((t) => (
+                          <li key={t.id} className={`text-xs p-2 rounded-lg ${isDark ? 'bg-white/5' : 'bg-slate-50'}`}>
+                            <p className="font-semibold">{t.destination}</p>
+                            <p className={tc.subtext}>{t.status} · {t.date}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
               {/* New Trip */}
               <button 
                 onClick={() => setIsNewTripModalOpen(true)}
