@@ -4,7 +4,7 @@
 
 ### AI-Powered Sustainable Travel Planning Platform
 
-*A production-grade, full-stack travel planning application that leverages Google Gemini AI to generate personalized, eco-friendly travel itineraries — featuring real-time maps, live weather, interactive payment checkout, and dynamic analytics dashboard.*
+*A full-stack travel planning application that leverages Google Gemini AI to generate personalized, eco-friendly travel itineraries — featuring interactive maps, live weather, simulated payment checkout, and a dynamic analytics dashboard.*
 
 [![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-Vercel-00C853?style=for-the-badge&logo=vercel)](https://smart-trip-planner-gkf3.vercel.app)
 [![API](https://img.shields.io/badge/📡_Live_API-Render-4351E8?style=for-the-badge&logo=render)](https://smarttrip-api.onrender.com/docs)
@@ -35,7 +35,7 @@
 
 ### 🤖 AI-Powered Trip Planning
 - **Google Gemini AI** — Generates detailed, day-wise travel itineraries with activities, food, accommodations, and budget breakdown
-- **Multi-Tier Fallback** — Cascading AI strategy: Gemini → Ollama → HuggingFace → Offline Template (100% uptime guarantee)
+- **Multi-Tier Fallback** — Cascading AI strategy: Gemini → Ollama (local dev only) → HuggingFace → Offline Template (so itinerary generation remains available even if an API fails)
 - **Eco-Score Calculation** — Every itinerary includes sustainability scoring based on transport, accommodation, and activity choices
 - **Personalization** — Adapts to travel style (Adventure, Cultural, Relaxation, Family, Balanced), budget, and preferences
 
@@ -71,7 +71,7 @@
 |-------|-----------|---------|
 | **Frontend** | React 18, Vite, Tailwind CSS | Single Page Application, responsive UI |
 | **Backend** | Python 3.11, FastAPI, Uvicorn | Async REST APIs, auth, rate limiting |
-| **AI Engine** | Google Gemini API (gemini-2.0-flash) | Structured itinerary generation |
+| **AI Engine** | Google Gemini API (`gemini-3.6-flash` / `gemini-3.5-flash-lite`) | Structured itinerary generation |
 | **Database** | PostgreSQL (Supabase) / SQLite fallback | Relational persistence for users, trips, activity logs |
 | **Maps & GIS** | Leaflet, OpenStreetMap, Overpass API | Geocoding, spatial queries, interactive map rendering |
 | **Weather** | Open-Meteo API | Real-time forecasts (no API key needed) |
@@ -225,8 +225,11 @@ App available at `http://localhost:5173`
 | `GOOGLE_CLIENT_ID` | Backend `.env` | Google OAuth Client ID |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Backend `.env` | PostgreSQL (Supabase) credentials |
 | `FRONTEND_ORIGIN` | Backend `.env` | Frontend URL for CORS (e.g., `http://localhost:5173`) |
+| `SEED_DEMO_DATA` | Backend `.env` | Optional (`true` to seed a demo account on empty DB; requires `DEMO_USER_PASSWORD`) |
+| `DEMO_USER_PASSWORD` | Backend `.env` | Password used only if `SEED_DEMO_DATA=true` |
 | `VITE_API_BASE_URL` | Frontend `.env` | Backend API URL (e.g., `http://localhost:8000`) |
 | `VITE_GOOGLE_CLIENT_ID` | Frontend `.env` | Google OAuth Client ID |
+| `VITE_ENABLE_DEMO_LOGIN` | Frontend `.env` | Optional (`true` to show demo auto-fill button on `/login`) |
 
 ---
 
@@ -291,7 +294,7 @@ curl -X POST https://smarttrip-api.onrender.com/api/ai/generate-itinerary \
     "highlights": ["Rohtang Pass Trek", "Solang Valley Paragliding", "Old Manali Cafes"],
     "tags": ["Mountains", "Adventure", "Snow"]
   },
-  "ai_model": "gemini-2.0-flash"
+  "ai_model": "Google Gemini (gemini-3.6-flash)"
 }
 ```
 
@@ -299,43 +302,43 @@ curl -X POST https://smarttrip-api.onrender.com/api/ai/generate-itinerary \
 
 ## 🗄️ Database Schema
 
-Uses **PostgreSQL (Supabase)** with **SQLAlchemy ORM**. Auto-fallback to SQLite for local development.
+Uses **PostgreSQL (Supabase)** with **SQLAlchemy ORM**. Falls back to temporary local SQLite (`/tmp/smarttrip.db`) if PostgreSQL is unreachable (reported clearly on `/api/health`).
 
 | Table | Description | Key Columns |
 |-------|-------------|-------------|
-| `users` | User accounts | `id`, `name`, `email`, `hashed_password`, `provider`, `created_at` |
+| `users` | User accounts | `id`, `name`, `email`, `hashed_password`, `created_at` |
 | `trips` | Travel plans | `id`, `destination`, `duration`, `budget`, `eco_score`, `status`, `tags`, `activities`, `user_id` (FK) |
-| `activity_logs` | Dashboard analytics | `id`, `month`, `trips`, `eco`, `user_id` (FK) |
+| `activity_logs` | Legacy/optional log table | `id`, `month`, `trips`, `eco`, `user_id` (FK) *(Dashboard activity is computed live from `trips`)* |
 
 ---
 
 ## 🤖 AI Architecture — Multi-Tier Fallback
 
-The AI engine uses a cascading fallback strategy guaranteeing **100% response success**:
+The AI engine uses a cascading fallback strategy so users receive an itinerary even if the primary cloud model hits quota limits:
 
 ```
 User Request
     ↓
 ┌─────────────────────────────────┐
-│  Tier 1: Google Gemini AI       │  ← Primary (gemini-2.0-flash → flash-lite → flash-latest)
-│  (3 model variants tried)       │
+│  Tier 1: Google Gemini AI       │  ← Primary (gemini-3.6-flash → gemini-3.5-flash-lite → gemini-flash-latest)
+│  (3 active models tried)        │
 └───────────┬─────────────────────┘
             ↓ (Quota/API error)
 ┌─────────────────────────────────┐
-│  Tier 2: Ollama Local LLM      │  ← llama3.2 / mistral / deepseek
+│  Tier 2: Ollama Local LLM      │  ← Local dev only (skipped on Render unless OLLAMA_URL is set)
 └───────────┬─────────────────────┘
             ↓ (Unavailable)
 ┌─────────────────────────────────┐
-│  Tier 3: HuggingFace API       │  ← Mistral-7B (free, open-source)
+│  Tier 3: HuggingFace API       │  ← Mistral-7B / Zephyr-7B
 └───────────┬─────────────────────┘
             ↓ (Network failure)
 ┌─────────────────────────────────┐
-│  Tier 4: Offline Template       │  ← Smart rule-based generator ✅
-│  Engine (never fails)           │
+│  Tier 4: Offline Template       │  ← Curated rule-based fallback
+│  Engine                         │
 └─────────────────────────────────┘
 ```
 
-Each tier generates structured JSON with: day-wise itinerary, famous places, food recommendations, shopping spots, local travel tips, GPS coordinates, and budget breakdown.
+Each tier generates structured JSON with: day-wise itinerary, famous places, food recommendations, shopping spots, local travel tips, and budget breakdown.
 
 ---
 
@@ -344,10 +347,11 @@ Each tier generates structured JSON with: day-wise itinerary, famous places, foo
 | Limitation | Details |
 |-----------|---------|
 | **Render Cold Start** | Free-tier backend spins down after 15 min of inactivity. First request after idle takes ~30–60 seconds. |
-| **Supabase Free Tier** | Connection limits on free plan. App auto-falls back to local SQLite if PostgreSQL is unavailable. |
-| **Gemini API Rate Limits** | Free-tier has daily/per-minute quotas. App cascades through 3 additional AI fallback tiers. |
+| **Ephemeral SQLite Fallback** | If PostgreSQL credentials are misconfigured or unreachable, Render falls back to `/tmp/smarttrip.db`, which wipes on restart. Check `/api/health` to confirm `persistent_storage: true`. |
+| **Ollama Local Only** | The Ollama fallback tier only works when running Ollama locally (or when `OLLAMA_URL` is configured) — it does not run on Render's free tier. |
+| **Gemini API Rate Limits** | Free-tier has daily/per-minute quotas. App cascades through HuggingFace and template fallbacks if Gemini fails. |
 | **Payment Gateway** | Simulated payment flow for demonstration purposes. No real transactions are processed. |
-| **Booking System** | Trip booking updates status to "confirmed" with reference ID — not connected to real hotel/transport APIs. |
+| **Booking System** | Trip booking updates status to "confirmed" with a reference ID — not connected to real hotel/transport APIs. |
 | **Weather Data** | Uses Open-Meteo (free, no key). Coordinates are approximate for destination centers. |
 
 ---
