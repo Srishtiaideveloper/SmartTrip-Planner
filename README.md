@@ -71,7 +71,7 @@
 |-------|-----------|---------|
 | **Frontend** | React 18, Vite, Tailwind CSS | Single Page Application, responsive UI |
 | **Backend** | Python 3.11, FastAPI, Uvicorn | Async REST APIs, auth, rate limiting |
-| **AI Engine** | Google Gemini API (`gemini-3.6-flash` / `gemini-3.5-flash-lite`) | Structured itinerary generation |
+| **AI Engine** | Google Gemini API (`gemini-3.8-flash` / `gemini-3.6-flash` / `gemini-flash-latest`) | Structured itinerary generation |
 | **Database** | PostgreSQL (Supabase) / SQLite fallback | Relational persistence for users, trips, activity logs |
 | **Maps & GIS** | Leaflet, OpenStreetMap, Overpass API | Geocoding, spatial queries, interactive map rendering |
 | **Weather** | Open-Meteo API | Real-time forecasts (no API key needed) |
@@ -294,7 +294,7 @@ curl -X POST https://smarttrip-api.onrender.com/api/ai/generate-itinerary \
     "highlights": ["Rohtang Pass Trek", "Solang Valley Paragliding", "Old Manali Cafes"],
     "tags": ["Mountains", "Adventure", "Snow"]
   },
-  "ai_model": "Google Gemini (gemini-3.6-flash)"
+  "ai_model": "Google Gemini (gemini-3.8-flash)"
 }
 ```
 
@@ -320,7 +320,7 @@ The AI engine uses a cascading fallback strategy so users receive an itinerary e
 User Request
     ↓
 ┌─────────────────────────────────┐
-│  Tier 1: Google Gemini AI       │  ← Primary (gemini-3.6-flash → gemini-3.5-flash-lite → gemini-flash-latest)
+│  Tier 1: Google Gemini AI       │  ← Primary (gemini-3.8-flash → gemini-3.6-flash → gemini-flash-latest)
 │  (3 active models tried)        │
 └───────────┬─────────────────────┘
             ↓ (Quota/API error)
