@@ -3,14 +3,19 @@ import { X, Share2, Copy, Check, Send, MessageCircle } from 'lucide-react';
 import { useToast } from './ui/Toast';
 import { useTheme } from '../context/ThemeContext';
 
-export default function ShareTripModal({ isOpen, itinerary, onClose }) {
+export default function ShareTripModal({ isOpen, itinerary, shareParams, onClose }) {
   const toast = useToast();
   const { isDark } = useTheme();
   const [copied, setCopied] = useState(false);
 
   if (!isOpen || !itinerary) return null;
 
-  const shareUrl = window.location.href;
+  const params = new URLSearchParams();
+  if (itinerary.destination) params.set('dest', itinerary.destination);
+  if (shareParams?.duration) params.set('days', String(shareParams.duration));
+  if (shareParams?.budget) params.set('budget', String(shareParams.budget));
+  if (shareParams?.travelStyle) params.set('style', shareParams.travelStyle);
+  const shareUrl = `${window.location.origin}/plan?${params.toString()}`;
   const shareText = `✈️ Check out my AI Travel Plan for *${itinerary.destination}* on SmartTrip Planner!
 📅 Duration: ${itinerary.duration}
 💰 Budget: ${itinerary.budget_summary?.total || '₹15,000'}

@@ -1,40 +1,42 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Globe, Mail, MapPin, Phone, Github, Linkedin, Twitter, Heart, ArrowUpRight } from 'lucide-react';
+import { Globe, Mail, MapPin, Github, Heart, ArrowUpRight } from 'lucide-react';
+import { useToast } from './ui/Toast';
 
 const footerLinks = {
   Product: [
-    { name: 'Features', path: '/' },
+    { name: 'AI Planner', path: '/plan' },
+    { name: 'Destinations', path: '/destinations' },
     { name: 'Dashboard', path: '/dashboard' },
-    { name: 'Pricing', path: '/' },
-    { name: 'API Access', path: '/' },
   ],
   Company: [
     { name: 'About Us', path: '/about' },
-    { name: 'Careers', path: '/' },
-    { name: 'Blog', path: '/' },
-    { name: 'Press Kit', path: '/' },
+    { name: 'Contact', href: 'mailto:hello@smarttrip.ai' },
   ],
   Resources: [
-    { name: 'Documentation', path: '/' },
-    { name: 'Help Center', path: '/' },
-    { name: 'Community', path: '/' },
-    { name: 'Travel Guides', path: '/' },
-  ],
-  Legal: [
-    { name: 'Privacy Policy', path: '/' },
-    { name: 'Terms of Service', path: '/' },
-    { name: 'Cookie Policy', path: '/' },
-    { name: 'GDPR', path: '/' },
+    { name: 'Eco Travel Guides', path: '/destinations?type=packages' },
+    { name: 'GitHub Repo', href: 'https://github.com/Srishtiaideveloper/SmartTrip-Planner' },
   ],
 };
 
 const socialLinks = [
   { icon: Github, href: 'https://github.com/Srishtiaideveloper/SmartTrip-Planner', label: 'GitHub' },
-  { icon: Twitter, href: '#', label: 'Twitter' },
-  { icon: Linkedin, href: '#', label: 'LinkedIn' },
 ];
 
 function Footer() {
+  const toast = useToast();
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+
+  const handleSubscribe = (e) => {
+    e.preventDefault();
+    const email = newsletterEmail.trim();
+    if (!email || !email.includes('@')) {
+      toast.error('Please enter a valid email address.');
+      return;
+    }
+    toast.success('Subscribed! You will receive sustainable travel tips.');
+    setNewsletterEmail('');
+  };
   return (
     <footer className="relative border-t border-white/5 bg-slate-950 overflow-x-hidden">
       {/* Top Gradient */}
@@ -81,13 +83,25 @@ function Footer() {
               <ul className="space-y-3">
                 {links.map((link) => (
                   <li key={link.name}>
-                    <Link
-                      to={link.path}
-                      className="group flex items-center gap-1 text-sm text-slate-400 hover:text-emerald-400 transition-colors duration-300"
-                    >
-                      {link.name}
-                      <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    </Link>
+                    {link.href ? (
+                      <a
+                        href={link.href}
+                        target={link.href.startsWith('http') ? '_blank' : undefined}
+                        rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                        className="group flex items-center gap-1 text-sm text-slate-400 hover:text-emerald-400 transition-colors duration-300"
+                      >
+                        {link.name}
+                        <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                      </a>
+                    ) : (
+                      <Link
+                        to={link.path}
+                        className="group flex items-center gap-1 text-sm text-slate-400 hover:text-emerald-400 transition-colors duration-300"
+                      >
+                        {link.name}
+                        <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -102,16 +116,18 @@ function Footer() {
               <h4 className="text-lg font-semibold text-white mb-1">Stay in the loop</h4>
               <p className="text-sm text-slate-400">Get the latest travel tips and platform updates.</p>
             </div>
-            <div className="flex w-full sm:w-auto gap-2">
+            <form onSubmit={handleSubscribe} className="flex w-full sm:w-auto gap-2">
               <input
                 type="email"
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
                 placeholder="your@email.com"
                 className="input-field flex-1 min-w-0 sm:w-64 text-sm"
               />
-              <button className="btn-primary whitespace-nowrap text-sm px-5">
+              <button type="submit" className="btn-primary whitespace-nowrap text-sm px-5">
                 Subscribe
               </button>
-            </div>
+            </form>
           </div>
         </div>
 

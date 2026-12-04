@@ -3,6 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { Hotel, Plane, Car, Backpack, Sparkles, Calendar, MapPin, Users, ArrowRight } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
+function getDefaultFutureDate(daysAhead = 14) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  return d.toISOString().split('T')[0];
+}
+
 export default function ServiceHub() {
   const navigate = useNavigate();
   const { isDark } = useTheme();
@@ -10,16 +16,25 @@ export default function ServiceHub() {
 
   // Form State
   const [destination, setDestination] = useState('Goa');
-  const [dates, setDates] = useState('2026-10-15');
+  const [dates, setDates] = useState(() => getDefaultFutureDate(14));
   const [guests, setGuests] = useState('2 Guests, 1 Room');
 
   const handleSearch = (e) => {
     e.preventDefault();
     const query = destination.trim();
+    const params = new URLSearchParams();
     if (activeTab === 'ai_itinerary') {
-      navigate(query ? `/plan?dest=${encodeURIComponent(query)}` : '/plan');
+      if (query) params.set('dest', query);
+      if (dates) params.set('date', dates);
+      if (guests) params.set('guests', guests);
+      const qs = params.toString();
+      navigate(qs ? `/plan?${qs}` : '/plan');
     } else {
-      navigate(`/destinations?search=${encodeURIComponent(query)}&type=${activeTab}`);
+      params.set('search', query);
+      params.set('type', activeTab);
+      if (dates) params.set('date', dates);
+      if (guests) params.set('guests', guests);
+      navigate(`/destinations?${params.toString()}`);
     }
   };
 

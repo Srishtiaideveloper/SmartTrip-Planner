@@ -54,6 +54,17 @@ function StarRating({ rating, onChange }) {
   );
 }
 
+const ECO_STATES = new Set(['Kerala', 'Sikkim', 'Meghalaya', 'Himachal Pradesh', 'Uttarakhand', 'Ladakh', 'Assam', 'Arunachal Pradesh', 'Andaman & Nicobar']);
+
+function estimateEcoScore(state, duration, budget) {
+  let score = ECO_STATES.has(state) ? 88 : 78;
+  const days = parseInt(String(duration || '').replace(/[^0-9]/g, '')) || 3;
+  if (days >= 5) score += 3;
+  const amt = parseInt(String(budget || '').replace(/[^0-9]/g, '')) || 15000;
+  if (amt <= 20000) score += 4;
+  return Math.min(98, score);
+}
+
 export default function NewTripModal({ isOpen, onClose, onTripCreated, prefill }) {
   const toast = useToast();
   const { isDark } = useTheme();
@@ -84,7 +95,7 @@ export default function NewTripModal({ isOpen, onClose, onTripCreated, prefill }
         date: formData.date,
         duration: formData.duration,
         budget: formData.budget.startsWith('₹') ? formData.budget : `₹${formData.budget}`,
-        eco_score: Math.floor(Math.random() * (100 - 80) + 80),
+        eco_score: estimateEcoScore(formData.state, formData.duration, formData.budget),
         status: 'planning',
         tags: formData.tags.length > 0 ? formData.tags : ['Exploration'],
         activities: ['Sightseeing'],

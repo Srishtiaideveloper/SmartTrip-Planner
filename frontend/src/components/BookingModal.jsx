@@ -8,8 +8,14 @@ import { useTheme } from '../context/ThemeContext';
 import { apiPost, apiPut } from '../services/api';
 import { getDestinationImages } from '../services/destinationImages';
 
+function getDefaultFutureDate(daysAhead = 14) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  return d.toISOString().split('T')[0];
+}
+
 /**
- * Interactive Booking & Payment Modal — Supports GPay, UPI, Cards, NetBanking, Coupon Codes & Instant Receipt.
+ * Interactive Demo Booking & Simulated Checkout Modal — Supports UPI, Cards, NetBanking, Coupon Codes & Receipt.
  */
 export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }) {
   const toast = useToast();
@@ -17,7 +23,7 @@ export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }
 
   // Booking details
   const [passengers, setPassengers] = useState(2);
-  const [travelDate, setTravelDate] = useState('2026-10-15');
+  const [travelDate, setTravelDate] = useState(() => getDefaultFutureDate(14));
   const [step, setStep] = useState(1); // 1: Details, 2: Payment, 3: Receipt
 
   // Payment State
@@ -30,7 +36,8 @@ export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }
 
   // Coupon code
   const [coupon, setCoupon] = useState('');
-  const [discount, setDiscount] = useState(0);
+  const [discountLabel, setDiscountLabel] = useState('');
+  const [discountAmount, setDiscountAmount] = useState(0);
   const [couponApplied, setCouponApplied] = useState(false);
 
   // Processing state
@@ -40,7 +47,17 @@ export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }
   useEffect(() => {
     if (!isOpen) return;
     setStep(1);
+    setCoupon('');
+    setDiscountLabel('');
+    setDiscountAmount(0);
+    setCouponApplied(false);
+    setTravelDate(trip?.travelDate || getDefaultFutureDate(14));
+    setPassengers(trip?.passengers || 2);
     setBookingRef('STP-' + Math.floor(100000 + Math.random() * 900000));
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     const handleKey = (e) => {
       if (e.key === 'Escape') onClose();
     };
@@ -53,17 +70,33 @@ export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }
   // Calculate pricing
   const baseBudget = parseInt(String(trip.budget || '15000').replace(/[^0-9]/g, '')) || 15000;
   const totalPrice = baseBudget * (passengers / 2);
-  const discountAmount = couponApplied ? Math.round(totalPrice * 0.1) : 0;
-  const finalPrice = totalPrice - discountAmount;
+  const appliedDiscount = couponApplied ? Math.min(discountAmount, totalPrice) : 0;
+  const finalPrice = Math.max(0, totalPrice - appliedDiscount);
 
   const handleApplyCoupon = (e) => {
     e.preventDefault();
-    if (coupon.trim().toUpperCase() === 'SMARTTRIP10' || coupon.trim().toUpperCase() === 'WELCOME10') {
-      setDiscount(10);
+    const code = coupon.trim().toUpperCase();
+    if (code === 'SMARTTRIP10' || code === 'WELCOME10') {
+      setDiscountAmount(Math.round(totalPrice * 0.1));
+      setDiscountLabel('10% OFF APPLIED');
       setCouponApplied(true);
       toast.success('🎉 Coupon Applied! 10% Discount added.');
+    } else if (code === 'FIRSTTRIP') {
+      if (totalPrice < 10000) {
+        toast.error('FIRSTTRIP is valid on trips of ₹10,000 or more.');
+        return;
+      }
+      setDiscountAmount(1500);
+      setDiscountLabel('₹1,500 OFF APPLIED');
+      setCouponApplied(true);
+      toast.success('🎉 FIRSTTRIP Applied! ₹1,500 Discount added.');
+    } else if (code === 'MONSOON20') {
+      setDiscountAmount(Math.round(totalPrice * 0.2));
+      setDiscountLabel('20% OFF APPLIED');
+      setCouponApplied(true);
+      toast.success('🎉 MONSOON20 Applied! 20% Discount added.');
     } else {
-      toast.error('Invalid coupon code. Try SMARTTRIP10');
+      toast.error('Invalid code. Try SMARTTRIP10, FIRSTTRIP, or MONSOON20');
     }
   };
 
@@ -84,7 +117,7 @@ export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }
       }
 
       setStep(3); // Receipt step
-      toast.success(`💳 Payment Successful! Booking Ref: ${bookingRef}`);
+      toast.success(`Demo Booking Confirmed! Ref: ${bookingRef}`);
       onBookingSuccess?.(resultTrip);
     } catch (err) {
       toast.error(err.message || 'Payment processing failed.');
@@ -108,10 +141,10 @@ export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }
             </div>
             <div>
               <h3 className="text-lg font-bold text-white">
-                {step === 3 ? 'Booking Receipt' : step === 2 ? 'Secure Checkout' : 'Book Trip & Stays'}
+                {step === 3 ? 'Demo Booking Receipt' : step === 2 ? 'Demo Checkout (Simulated)' : 'Book Trip & Stays'}
               </h3>
               <p className="text-xs text-slate-400">
-                {step === 3 ? `Ref: ${bookingRef}` : step === 2 ? 'Choose your payment method' : 'Instant eco-friendly booking'}
+                {step === 3 ? `Ref: ${bookingRef}` : step === 2 ? 'Simulated payment — no real charge' : 'Instant eco-friendly demo booking'}
               </p>
             </div>
           </div>
@@ -211,9 +244,12 @@ export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }
           </div>
         )}
 
-        {/* STEP 2: Interactive Payment Gateway */}
+        {/* STEP 2: Interactive Demo Payment Gateway */}
         {step === 2 && (
           <form onSubmit={handleProcessPayment} className="space-y-4">
+            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300">
+              Demo checkout only — no real payment is processed. Do not enter real card or bank details.
+            </div>
             {/* Amount Banner */}
             <div className="p-3 rounded-xl bg-gradient-to-r from-blue-600/20 to-emerald-600/20 border border-blue-500/30 flex items-center justify-between">
               <div>
@@ -222,7 +258,7 @@ export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }
               </div>
               {couponApplied && (
                 <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-[11px] font-bold text-emerald-400">
-                  10% OFF APPLIED
+                  {discountLabel}
                 </span>
               )}
             </div>
@@ -368,8 +404,8 @@ export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }
             </div>
 
             <div>
-              <h4 className="text-xl font-extrabold text-white">Payment Confirmed!</h4>
-              <p className="text-xs text-slate-400 mt-1">Your trip to {trip.destination} has been booked.</p>
+              <h4 className="text-xl font-extrabold text-white">Demo Booking Confirmed!</h4>
+              <p className="text-xs text-slate-400 mt-1">Simulated checkout complete — your trip to {trip.destination} is saved.</p>
             </div>
 
             {/* Receipt Summary */}
