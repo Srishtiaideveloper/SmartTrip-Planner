@@ -2,7 +2,7 @@
 AI Service — Multi-Model Fallback System for SmartTrip Planner.
 
 Strategy Chain:
-  1. Google Gemini API (gemini-2.5-flash → gemini-2.5-flash-lite → gemini-flash-latest)
+  1. Google Gemini API (gemini-2.5-flash → gemini-flash-latest → gemini-2.5-pro)
   2. Ollama Local LLM (local development only, when OLLAMA_URL or non-production localhost:11434 is available)
   3. Hugging Face Inference API (open-source fallback)
   4. Offline template-based itinerary generator (last-resort fallback)
@@ -20,8 +20,8 @@ from config import GEMINI_API_KEY, IS_PRODUCTION
 
 GEMINI_MODELS = [
     "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
     "gemini-flash-latest",
+    "gemini-2.5-pro",
 ]
 
 GEMINI_AVAILABLE = bool(GEMINI_API_KEY and GEMINI_API_KEY != "YOUR_GEMINI_API_KEY_HERE")
@@ -136,44 +136,51 @@ async def _try_gemini(prompt: str) -> dict | None:
     import requests
 
     for model_name in GEMINI_MODELS:
-        try:
-            def _call_model():
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-                payload = {
-                    "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {
-                        "temperature": 0.7,
-                        "topP": 0.9,
-                        "maxOutputTokens": 8192,
-                        "responseMimeType": "application/json",
-                    },
-                }
-                resp = requests.post(
-                    url,
-                    headers={
-                        "Content-Type": "application/json",
-                        "x-goog-api-key": GEMINI_API_KEY,
-                    },
-                    json=payload,
-                    timeout=15,
-                )
-                resp.raise_for_status()
-                return resp.json()
+        for attempt in range(2):
+            try:
+                def _call_model():
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                    payload = {
+                        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {
+                            "temperature": 0.7,
+                            "topP": 0.9,
+                            "maxOutputTokens": 8192,
+                            "responseMimeType": "application/json",
+                        },
+                    }
+                    resp = requests.post(
+                        url,
+                        headers={
+                            "Content-Type": "application/json",
+                            "x-goog-api-key": GEMINI_API_KEY,
+                        },
+                        json=payload,
+                        timeout=15,
+                    )
+                    if resp.status_code in (429, 503) and attempt == 0:
+                        raise RuntimeError(f"Transient {resp.status_code}")
+                    resp.raise_for_status()
+                    return resp.json()
 
-            data = await asyncio.wait_for(asyncio.to_thread(_call_model), timeout=18)
-            candidates = data.get("candidates") or []
-            if not candidates:
-                continue
-            parts = candidates[0].get("content", {}).get("parts") or []
-            response_text = "".join(p.get("text", "") for p in parts).strip()
-            result = _parse_json(response_text)
-            if result:
-                result["_ai_provider"] = f"Google Gemini ({model_name})"
-                return result
-        except Exception as e:
-            print(f"[AI Fallback] Gemini {model_name} failed: {e}")
-            continue
+                data = await asyncio.wait_for(asyncio.to_thread(_call_model), timeout=18)
+                candidates = data.get("candidates") or []
+                if not candidates:
+                    break
+                parts = candidates[0].get("content", {}).get("parts") or []
+                response_text = "".join(p.get("text", "") for p in parts).strip()
+                result = _parse_json(response_text)
+                if result:
+                    result["_ai_provider"] = f"Google Gemini ({model_name})"
+                    return result
+                break
+            except Exception as e:
+                if "Transient " in str(e) and attempt == 0:
+                    await asyncio.sleep(1.5)
+                    continue
+                print(f"[AI Fallback] Gemini {model_name} failed: {e}")
+                break
 
     return None
 
