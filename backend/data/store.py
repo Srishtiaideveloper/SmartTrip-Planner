@@ -4,6 +4,7 @@ if the database is empty on first startup.
 """
 
 import os
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from config import SEED_DEMO_DATA
@@ -14,8 +15,23 @@ from auth.utils import hash_password
 
 # ── Create All Tables ──────────────────────────────────────────────────────────
 def create_tables():
-    """Create all PostgreSQL tables defined in ORM models (if not exist)."""
+    """Create all PostgreSQL tables defined in ORM models (if not exist) and ensure missing columns exist."""
     Base.metadata.create_all(bind=engine)
+    try:
+        inspector = inspect(engine)
+        if inspector.has_table("trips"):
+            existing_cols = {col["name"] for col in inspector.get_columns("trips")}
+            alter_statements = []
+            if "state" not in existing_cols:
+                alter_statements.append("ALTER TABLE trips ADD COLUMN state VARCHAR(100)")
+            if "rating" not in existing_cols:
+                alter_statements.append("ALTER TABLE trips ADD COLUMN rating INTEGER")
+            if alter_statements:
+                with engine.begin() as conn:
+                    for stmt in alter_statements:
+                        conn.execute(text(stmt))
+    except Exception as e:
+        print(f"[!] Schema migration check warning: {e}")
 
 
 # ── Seed Default Data ──────────────────────────────────────────────────────────
