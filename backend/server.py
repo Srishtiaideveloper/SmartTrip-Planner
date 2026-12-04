@@ -25,11 +25,6 @@ from services.ai_service import GEMINI_MODELS, GEMINI_AVAILABLE
 
 
 # ── App Initialization ────────────────────────────────────────────────────────
-# Disable FastAPI's optional native OpenTelemetry log bridge. The deployed
-# dependency combination currently raises a TypeError in telemetry logger setup,
-# which prevents otherwise healthy API routes (including /api/health) from
-# returning responses. Application logging remains available through Python
-# logging/print and Render's captured stdout/stderr.
 
 app = FastAPI(
     title="SmartTrip Planner API",
@@ -40,7 +35,6 @@ app = FastAPI(
     version="4.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
-    telemetry={"logs": False},
 )
 
 
@@ -95,7 +89,7 @@ app.add_middleware(
 )
 
 
-# ── Global Exception Handlers ─────────────────────────────────────────────────
+# ── Global Exception Handlers ────────────────────────────────────────────────
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
@@ -124,10 +118,17 @@ async def not_found_handler(request: Request, exc):
 
 @app.exception_handler(500)
 async def internal_error_handler(request: Request, exc):
-    """Return a generic 500 response."""
+    """Custom 500 response with CORS header preservation and server logging."""
+    print(f"[500] {request.method} {request.url.path}: {type(exc).__name__}: {exc}")
+    headers = {}
+    origin = request.headers.get("origin")
+    if origin and origin in _cors_origins:
+        headers["Access-Control-Allow-Origin"] = origin
+        headers["Access-Control-Allow-Credentials"] = "true"
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"detail": "An internal server error occurred. Please try again later."},
+        headers=headers,
     )
 
 
@@ -180,7 +181,7 @@ def health_check():
 
 @app.get("/", tags=["Health"], include_in_schema=False)
 def root():
-    """Return API links and service status."""
+    """Root endpoint — redirects to API docs."""
     return {
         "message": "Welcome to SmartTrip Planner API",
         "docs": "/docs",
