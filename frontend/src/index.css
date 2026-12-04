@@ -45,6 +45,19 @@
   .light ::-webkit-scrollbar-thumb:hover { @apply bg-slate-400; }
 }
 
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .glass-card, .glass {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+  }
+}
+
 /* ─── Component Layer ─── */
 @layer components {
   /* ── Glass (Dark Mode) ── */
