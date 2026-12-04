@@ -17,9 +17,11 @@ from slowapi.errors import RateLimitExceeded
 
 from config import FRONTEND_ORIGIN
 from routes import auth_routes, trip_routes, dashboard_routes, ai_routes
+from database import connection as db_conn
 from database.connection import SessionLocal
 from data.store import create_tables, seed_database
 from middleware import limiter
+from services.ai_service import GEMINI_MODELS, GEMINI_AVAILABLE
 
 
 # ── App Initialization ────────────────────────────────────────────────────────
@@ -63,7 +65,7 @@ def startup_event():
     except Exception as e:
         print(f"[!] Startup DB warning: {e}. Server continuing...")
 
-    print("[OK] Rate limiting active (5 req/15min on auth endpoints)")
+    print("[OK] Rate limiting active (5 req/min on auth, 10 req/min on AI endpoints)")
     print("[OK] SmartTrip Planner API is live!")
 
 
@@ -140,15 +142,18 @@ app.include_router(ai_routes.router)
     responses={200: {"description": "Server is running"}},
 )
 def health_check():
-    """Return server health status. Used for monitoring and deployment checks."""
-    return {
-        "status": "healthy",
+    """Return accurate server health status, active database backend, and AI model config."""
+    health = {
+        "status": "healthy" if db_conn.IS_PERSISTENT_DB else "degraded",
         "service": "SmartTrip Planner API",
         "version": "4.0.0",
-        "database": "PostgreSQL (Supabase)",
+        "database": db_conn.DB_BACKEND,
+        "persistent_storage": db_conn.IS_PERSISTENT_DB,
         "ai": {
             "provider": "Google Gemini",
-            "model": "gemini-1.5-flash",
+            "model": GEMINI_MODELS[0],
+            "fallback_models": GEMINI_MODELS[1:],
+            "gemini_configured": GEMINI_AVAILABLE,
             "feature": "Sustainable itinerary generation",
         },
         "security": {
@@ -157,6 +162,12 @@ def health_check():
             "rate_limiting": "5/min on auth, 10/min on AI",
         },
     }
+    if not db_conn.IS_PERSISTENT_DB:
+        health["warning"] = (
+            "PostgreSQL is unreachable; running on temporary SQLite storage. "
+            "Data will reset on server restart."
+        )
+    return health
 
 
 # ── Root Redirect ─────────────────────────────────────────────────────────────

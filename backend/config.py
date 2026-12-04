@@ -4,12 +4,35 @@ Uses python-dotenv to read from .env file.
 """
 
 import os
+import secrets
 from dotenv import load_dotenv
 
 load_dotenv()
 
+# ── Environment ───────────────────────────────────────────────────────────────
+IS_PRODUCTION = bool(
+    os.getenv("RENDER") or os.getenv("ENVIRONMENT", "").lower() == "production"
+)
+SEED_DEMO_DATA = os.getenv("SEED_DEMO_DATA", "false").lower() == "true"
+
 # ── JWT Settings ──────────────────────────────────────────────────────────────
-SECRET_KEY = os.getenv("SECRET_KEY", "fallback-secret-key-change-this")
+_raw_secret = os.getenv("SECRET_KEY", "").strip()
+_PLACEHOLDER_SECRETS = {
+    "",
+    "your-secret-key-change-this",
+    "fallback-secret-key-change-this",
+}
+if _raw_secret in _PLACEHOLDER_SECRETS:
+    # Never fall back to a publicly committed static string; generate an ephemeral
+    # CSPRNG secret and warn loudly so deployers set SECRET_KEY on Render.
+    SECRET_KEY = secrets.token_hex(32)
+    print(
+        "[SECURITY WARNING] SECRET_KEY is not set (or uses a placeholder). "
+        "Generated an ephemeral key for this process — set SECRET_KEY in environment variables!"
+    )
+else:
+    SECRET_KEY = _raw_secret
+
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "10080"))  # 7 days
 
