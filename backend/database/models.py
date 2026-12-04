@@ -60,6 +60,7 @@ class TripDB(Base):
     image       = Column(String(10), default="🌍")
     state       = Column(String(100), nullable=True)
     rating      = Column(Integer, nullable=True)
+    notes       = Column(Text, nullable=True, default="")
     user_id     = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     created_at  = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at  = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
@@ -81,6 +82,7 @@ class TripDB(Base):
             "image": self.image,
             "state": self.state or "",
             "rating": self.rating or 0,
+            "notes": self.notes or "",
             "user_id": self.user_id,
         }
 
