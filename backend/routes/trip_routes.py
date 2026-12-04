@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from models.trip import TripCreate, TripUpdate, TripResponse
 from auth.utils import get_current_user
 from database.connection import get_db
-from database.models import TripDB, ActivityLogDB
+from database.models import TripDB
 
 router = APIRouter(prefix="/api/trips", tags=["Trips"])
 
@@ -141,30 +141,6 @@ def create_trip(
         user_id=current_user["id"],
     )
     db.add(new_trip)
-    db.flush()
-
-    # Auto-update activity log for the current month
-    import datetime
-    current_month = datetime.datetime.now().strftime("%b")  # e.g. "Aug"
-    existing_log = (
-        db.query(ActivityLogDB)
-        .filter(
-            ActivityLogDB.user_id == current_user["id"],
-            ActivityLogDB.month == current_month,
-        )
-        .first()
-    )
-    if existing_log:
-        existing_log.trips += 1
-        existing_log.eco = (existing_log.eco + trip_data.eco_score) // 2
-    else:
-        db.add(ActivityLogDB(
-            month=current_month,
-            trips=1,
-            eco=trip_data.eco_score,
-            user_id=current_user["id"],
-        ))
-
     db.commit()
     db.refresh(new_trip)
 
