@@ -40,7 +40,7 @@ class ItineraryResponse(BaseModel):
     """Wrapper for the AI-generated itinerary."""
     success: bool
     itinerary: dict
-    ai_model: str = "gemini-2.5-flash"
+    ai_model: str = "gemini-3.8-flash"
 
 
 # ── POST /api/ai/generate-itinerary ──────────────────────────────────────────

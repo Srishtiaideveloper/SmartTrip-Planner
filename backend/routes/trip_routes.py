@@ -138,6 +138,7 @@ def create_trip(
         image=trip_data.image,
         state=trip_data.state,
         rating=trip_data.rating,
+        notes=trip_data.notes,
         user_id=current_user["id"],
     )
     try:
