@@ -3,8 +3,10 @@ Database seeding — creates tables and inserts default data
 if the database is empty on first startup.
 """
 
+import os
 from sqlalchemy.orm import Session
 
+from config import SEED_DEMO_DATA
 from database.connection import engine, Base
 from database.models import UserDB, TripDB, ActivityLogDB
 from auth.utils import hash_password
@@ -19,11 +21,19 @@ def create_tables():
 # ── Seed Default Data ──────────────────────────────────────────────────────────
 def seed_database(db: Session):
     """
-    Inserts seed data if the database is empty.
-    Only runs on first startup — safe to call every time.
+    Optionally inserts demo seed data ONLY when SEED_DEMO_DATA=true is set
+    and the database is empty. Never seeds default credentials in production.
     """
+    if not SEED_DEMO_DATA:
+        return
+
     # Skip if data already exists
     if db.query(UserDB).first():
+        return
+
+    demo_password = os.getenv("DEMO_USER_PASSWORD", "").strip()
+    if not demo_password:
+        print("[!] SEED_DEMO_DATA=true but DEMO_USER_PASSWORD is not set. Skipping demo user creation.")
         return
 
     # ── Seed User ──────────────────────────────────────────────────────────────
@@ -31,7 +41,7 @@ def seed_database(db: Session):
         id="user-001",
         name="Srishti",
         email="srishti@example.com",
-        hashed_password=hash_password("Password123"),
+        hashed_password=hash_password(demo_password),
     )
     db.add(seed_user)
     db.flush()  # Flush to get the user ID for FK references
