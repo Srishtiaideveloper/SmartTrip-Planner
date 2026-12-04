@@ -284,6 +284,16 @@ function Dashboard() {
     cardHoverBorder: isDark ? 'hover:border-white/10' : 'hover:border-slate-300',
   };
 
+  // Keep every hook above the conditional loading/error returns.
+  // Otherwise the dashboard changes hook count after its first data load.
+  const ecoStatusLabel = useMemo(() => {
+    const score = statsData?.eco_score || 0;
+    if (!trips.length || score === 0) return 'No data';
+    if (score >= 85) return 'Excellent';
+    if (score >= 70) return 'Good';
+    return 'Moderate';
+  }, [statsData, trips.length]);
+
   // ── Loading State ──
   if (authLoading || loadingData) {
     return (
@@ -330,14 +340,6 @@ function Dashboard() {
     ...card,
     ...(statIconMap[card.label] || statIconMap['Total Trips']),
   }));
-
-  const ecoStatusLabel = useMemo(() => {
-    const score = statsData?.eco_score || 0;
-    if (!trips.length || score === 0) return 'No data';
-    if (score >= 85) return 'Excellent';
-    if (score >= 70) return 'Good';
-    return 'Moderate';
-  }, [statsData, trips.length]);
 
   return (
     <div className={`min-h-screen overflow-x-hidden ${tc.pageBg}`}>
