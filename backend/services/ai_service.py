@@ -2,7 +2,7 @@
 AI Service — Multi-Model Fallback System for SmartTrip Planner.
 
 Strategy Chain:
-  1. Google Gemini API (gemini-2.5-flash → gemini-flash-latest → gemini-2.5-pro)
+  1. Google Gemini API (gemini-3.8-flash → gemini-3.6-flash → gemini-flash-latest)
   2. Ollama Local LLM (local development only, when OLLAMA_URL or non-production localhost:11434 is available)
   3. Hugging Face Inference API (open-source fallback)
   4. Offline template-based itinerary generator (last-resort fallback)
@@ -19,9 +19,9 @@ from config import GEMINI_API_KEY, IS_PRODUCTION
 # ── Gemini Setup ──────────────────────────────────────────────────────────────
 
 GEMINI_MODELS = [
-    "gemini-2.5-flash",
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
     "gemini-flash-latest",
-    "gemini-2.5-pro",
 ]
 
 GEMINI_AVAILABLE = bool(GEMINI_API_KEY and GEMINI_API_KEY != "YOUR_GEMINI_API_KEY_HERE")
@@ -235,7 +235,11 @@ async def _try_ollama(prompt: str) -> dict | None:
 # ── Strategy 3: Hugging Face Inference API ────────────────────────────────────
 
 async def _try_huggingface(prompt: str) -> dict | None:
-    """Try Hugging Face inference API without blocking the event loop."""
+    """Try Hugging Face inference API only when HF_TOKEN is configured."""
+    hf_token = os.getenv("HF_TOKEN", "").strip()
+    if not hf_token:
+        return None
+
     HF_MODELS = [
         "mistralai/Mistral-7B-Instruct-v0.3",
         "HuggingFaceH4/zephyr-7b-beta",
@@ -243,7 +247,7 @@ async def _try_huggingface(prompt: str) -> dict | None:
 
     for hf_model in HF_MODELS:
         try:
-            url = f"https://api-inference.huggingface.co/models/{hf_model}"
+            url = f"https://router.huggingface.co/hf-inference/models/{hf_model}"
             payload = json.dumps({
                 "inputs": f"<s>[INST] {SYSTEM_PROMPT}\n\n{prompt} [/INST]",
                 "parameters": {
@@ -256,7 +260,10 @@ async def _try_huggingface(prompt: str) -> dict | None:
             def _call_hf():
                 req = urllib.request.Request(
                     url, data=payload,
-                    headers={"Content-Type": "application/json"},
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {hf_token}",
+                    },
                     method="POST",
                 )
                 resp = urllib.request.urlopen(req, timeout=10)
