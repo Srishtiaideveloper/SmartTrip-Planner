@@ -29,6 +29,7 @@ class TripCreate(BaseModel):
     image: str = Field(default="🌍", examples=["🏔️"])
     state: str = Field(default="", examples=["Himachal Pradesh"])
     rating: int = Field(default=0, ge=0, le=5, examples=[4])
+    notes: str = Field(default="", max_length=2000, examples=["Carry warm jacket"])
 
 
 class TripUpdate(BaseModel):
@@ -44,6 +45,7 @@ class TripUpdate(BaseModel):
     image: Optional[str] = None
     state: Optional[str] = None
     rating: Optional[int] = Field(None, ge=0, le=5)
+    notes: Optional[str] = Field(None, max_length=2000)
 
 
 class TripResponse(BaseModel):
@@ -60,6 +62,7 @@ class TripResponse(BaseModel):
     image: str
     state: str
     rating: int
+    notes: str = ""
     user_id: str
 
     class Config:
