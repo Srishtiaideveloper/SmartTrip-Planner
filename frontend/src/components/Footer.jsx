@@ -36,7 +36,7 @@ const socialLinks = [
 
 function Footer() {
   return (
-    <footer className="relative border-t border-white/5 bg-slate-950">
+    <footer className="relative border-t border-white/5 bg-slate-950 overflow-x-hidden">
       {/* Top Gradient */}
       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
 
@@ -106,7 +106,7 @@ function Footer() {
               <input
                 type="email"
                 placeholder="your@email.com"
-                className="input-field flex-1 sm:w-64 text-sm"
+                className="input-field flex-1 min-w-0 sm:w-64 text-sm"
               />
               <button className="btn-primary whitespace-nowrap text-sm px-5">
                 Subscribe

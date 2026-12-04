@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { useToast } from './ui/Toast';
 import { useTheme } from '../context/ThemeContext';
-import { apiPut } from '../services/api';
+import { apiPost, apiPut } from '../services/api';
 import { getDestinationImages } from '../services/destinationImages';
 
 /**
@@ -72,16 +72,20 @@ export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }
     setLoading(true);
 
     try {
-      // Simulate real gateway processing latency
+      // Simulate checkout confirmation latency
       await new Promise(res => setTimeout(res, 1500));
 
+      let resultTrip = trip;
       if (trip.id) {
-        await apiPut(`/trips/${trip.id}`, { status: 'confirmed' });
+        resultTrip = await apiPut(`/trips/${trip.id}`, { status: 'confirmed' });
+      } else {
+        // Save the trip only once payment is actually confirmed
+        resultTrip = await apiPost('/trips', { ...trip, status: 'confirmed' });
       }
 
       setStep(3); // Receipt step
       toast.success(`💳 Payment Successful! Booking Ref: ${bookingRef}`);
-      onBookingSuccess?.(trip.id);
+      onBookingSuccess?.(resultTrip);
     } catch (err) {
       toast.error(err.message || 'Payment processing failed.');
     } finally {

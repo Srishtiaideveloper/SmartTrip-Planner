@@ -4,7 +4,7 @@ import { useTheme } from '../context/ThemeContext';
 import { getDestinationImages, getDestinationDescription } from '../services/destinationImages';
 import BookingModal from './BookingModal';
 
-export default function TripDetailsModal({ isOpen, trip, onClose }) {
+export default function TripDetailsModal({ isOpen, trip, onClose, onBookingSuccess }) {
   const { isDark } = useTheme();
   const [isBookingOpen, setIsBookingOpen] = useState(false);
 
@@ -202,6 +202,7 @@ export default function TripDetailsModal({ isOpen, trip, onClose }) {
         isOpen={isBookingOpen}
         trip={trip}
         onClose={() => setIsBookingOpen(false)}
+        onBookingSuccess={onBookingSuccess}
       />
     </>
   );

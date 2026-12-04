@@ -15,11 +15,11 @@ export default function ServiceHub() {
 
   const handleSearch = (e) => {
     e.preventDefault();
+    const query = destination.trim();
     if (activeTab === 'ai_itinerary') {
-      navigate(`/plan?destination=${encodeURIComponent(destination)}`);
+      navigate(query ? `/plan?dest=${encodeURIComponent(query)}` : '/plan');
     } else {
-      // Direct booking search simulation
-      navigate(`/destinations?search=${encodeURIComponent(destination)}&type=${activeTab}`);
+      navigate(`/destinations?search=${encodeURIComponent(query)}&type=${activeTab}`);
     }
   };
 
