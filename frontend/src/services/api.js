@@ -51,7 +51,11 @@ async function handleResponse(response) {
   }
 
   if (!response.ok) {
-    const message = data.detail || data.message || `Request failed with status ${response.status}`;
+    const message =
+      data.errors?.[0]?.message ||
+      data.detail ||
+      data.message ||
+      `Request failed with status ${response.status}`;
     const error = new Error(message);
     error.status = response.status;
     error.data = data;
