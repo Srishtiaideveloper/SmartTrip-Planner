@@ -37,16 +37,18 @@ function Login() {
     if (!GOOGLE_CLIENT_ID) return;
 
     const renderGoogleBtn = () => {
-      if (window.google && googleBtnRef.current) {
+      if (window.google?.accounts?.id && googleBtnRef.current) {
         try {
           window.google.accounts.id.initialize({
             client_id: GOOGLE_CLIENT_ID,
             callback: handleGoogleResponse,
           });
+          googleBtnRef.current.innerHTML = '';
           window.google.accounts.id.renderButton(googleBtnRef.current, {
             theme: 'filled_black',
             size: 'large',
-            width: '100%',
+            // Google expects a pixel number (maximum 400), not a percentage
+            width: Math.min(googleBtnRef.current.offsetWidth || 320, 400),
             text: isLogin ? 'signin_with' : 'signup_with',
             shape: 'pill',
           });
@@ -56,29 +58,52 @@ function Login() {
       }
     };
 
-    if (window.google) {
+    if (window.google?.accounts?.id) {
       renderGoogleBtn();
       return;
     }
 
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = renderGoogleBtn;
-    document.head.appendChild(script);
+    const src = 'https://accounts.google.com/gsi/client';
+    let script = document.querySelector(`script[src="${src}"]`);
+    if (!script) {
+      script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+    const handleScriptError = () => {
+      script.remove(); // allows a fresh attempt on the next visit
+      toast.error('Could not load Google Sign-In. Please use email and password.');
+    };
+    script.addEventListener('load', renderGoogleBtn);
+    script.addEventListener('error', handleScriptError);
+    return () => {
+      script.removeEventListener('load', renderGoogleBtn);
+      script.removeEventListener('error', handleScriptError);
+    };
   }, [isLogin, GOOGLE_CLIENT_ID]);
 
   const handleGoogleResponse = async (response) => {
+    if (!response?.credential) {
+      toast.error('Google Sign-In did not return a credential. Please try again.');
+      return;
+    }
     setIsSubmitting(true);
     setRateLimitError('');
+    let timer;
     try {
-      await googleLogin(response.credential);
+      // Stop the spinner if the server never answers
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Sign-in timed out. Please try again.')), 60000);
+      });
+      await Promise.race([googleLogin(response.credential), timeout]);
       toast.success('Signed in with Google successfully! 🎉');
       setTimeout(() => navigate('/dashboard'), 800);
     } catch (err) {
       toast.error(err.message || 'Google sign-in failed');
     } finally {
+      clearTimeout(timer);
       setIsSubmitting(false);
     }
   };

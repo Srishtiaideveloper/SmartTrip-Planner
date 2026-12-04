@@ -19,6 +19,7 @@ from config import GEMINI_API_KEY, IS_PRODUCTION
 # ── Gemini Setup ──────────────────────────────────────────────────────────────
 
 GEMINI_MODELS = [
+    "gemini-3.8-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
     "gemini-flash-latest",
