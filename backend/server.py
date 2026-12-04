@@ -25,6 +25,10 @@ from services.ai_service import GEMINI_MODELS, GEMINI_AVAILABLE
 
 
 # ── App Initialization ────────────────────────────────────────────────────────
+# Disable FastAPI's optional native OpenTelemetry exporters. The hosting runtime
+# may provide its own telemetry/logging providers; using both can cause request-
+# time failures inside FastAPI's telemetry middleware. Application functionality
+# and the /api/health endpoint do not depend on these exporters.
 
 app = FastAPI(
     title="SmartTrip Planner API",
@@ -35,6 +39,7 @@ app = FastAPI(
     version="4.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
+    telemetry={"tracing": False, "metrics": False, "logs": False},
 )
 
 
@@ -118,7 +123,7 @@ async def not_found_handler(request: Request, exc):
 
 @app.exception_handler(500)
 async def internal_error_handler(request: Request, exc):
-    """Custom 500 response."""
+    """Return a generic message for unhandled server errors."""
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"detail": "An internal server error occurred. Please try again later."},
