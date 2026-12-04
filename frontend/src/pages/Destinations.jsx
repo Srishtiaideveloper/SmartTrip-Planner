@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useTheme } from '../context/ThemeContext';
-import { MapPin, Calendar, Leaf, IndianRupee, Star, ArrowRight, Search, Filter } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { MapPin, Calendar, Leaf, IndianRupee, Star, ArrowRight, Search, Sparkles, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getDestinationImages } from '../services/destinationImages';
 
 /* ─── Top Indian Destinations Data ─── */
@@ -294,21 +294,50 @@ function DestinationCard({ dest, isDark }) {
   );
 }
 
+const SERVICE_TYPE_LABELS = {
+  hotels: 'Stays & Hotels',
+  flights: 'Flights',
+  cabs: 'Outstation Cabs',
+  packages: 'Holiday Packages',
+};
+
 /* ─── Destinations Page ─── */
 export default function Destinations() {
   const { isDark } = useTheme();
-  const [search, setSearch] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = searchParams.get('search') || searchParams.get('q') || '';
+  const urlType = searchParams.get('type') || '';
+
+  const [search, setSearch] = useState(urlQuery);
   const [activeFilter, setActiveFilter] = useState('All');
+
+  useEffect(() => {
+    setSearch(urlQuery);
+  }, [urlQuery]);
 
   const filters = ['All', 'Mountains', 'Beach', 'Heritage', 'Nature', 'Spiritual', 'Adventure'];
 
+  const q = search.trim().toLowerCase();
   const filtered = destinations.filter((d) => {
-    const matchSearch = d.name.toLowerCase().includes(search.toLowerCase()) ||
-      d.state.toLowerCase().includes(search.toLowerCase()) ||
-      d.tags.some(t => t.toLowerCase().includes(search.toLowerCase()));
+    const matchSearch = !q ||
+      d.name.toLowerCase().includes(q) ||
+      d.state.toLowerCase().includes(q) ||
+      `${d.name}, ${d.state}`.toLowerCase().includes(q) ||
+      q.includes(d.name.toLowerCase()) ||
+      d.description.toLowerCase().includes(q) ||
+      d.tags.some(t => t.toLowerCase().includes(q)) ||
+      d.activities.some(a => a.toLowerCase().includes(q));
     const matchFilter = activeFilter === 'All' || d.tags.includes(activeFilter);
     return matchSearch && matchFilter;
   });
+
+  const handleClearSearch = () => {
+    setSearch('');
+    setActiveFilter('All');
+    if (urlQuery || urlType) {
+      setSearchParams({});
+    }
+  };
 
   return (
     <div className={isDark ? 'bg-slate-950' : 'bg-slate-50'}>
@@ -372,6 +401,48 @@ export default function Destinations() {
       {/* Destinations Grid */}
       <section className="px-4 pb-20">
         <div className="max-w-6xl mx-auto">
+          {(urlType || q) && (
+            <div className={`flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl border mb-6 ${
+              isDark ? 'bg-emerald-500/10 border-emerald-500/20 text-slate-200' : 'bg-emerald-50 border-emerald-200 text-slate-700'
+            }`}>
+              <div className="text-sm">
+                {urlType && SERVICE_TYPE_LABELS[urlType] && (
+                  <span className="font-semibold text-emerald-500 mr-2">
+                    {SERVICE_TYPE_LABELS[urlType]} Search:
+                  </span>
+                )}
+                <span>
+                  {q ? (
+                    <>Showing curated eco-destinations matching <strong>"{search.trim()}"</strong></>
+                  ) : (
+                    <>Browse curated destinations for your trip</>
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                {search.trim() && (
+                  <Link
+                    to={`/plan?dest=${encodeURIComponent(search.trim())}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    AI Plan for "{search.trim()}"
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                    isDark ? 'border-white/10 text-slate-300 hover:bg-white/5' : 'border-slate-300 text-slate-600 hover:bg-white'
+                  }`}
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+
           <p className={`text-sm mb-6 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
             Showing {filtered.length} destination{filtered.length !== 1 ? 's' : ''}
           </p>
@@ -381,11 +452,33 @@ export default function Destinations() {
             ))}
           </div>
           {filtered.length === 0 && (
-            <div className="text-center py-20">
+            <div className="text-center py-16">
               <span className="text-5xl mb-4 block">🔍</span>
-              <p className={`text-lg font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                No destinations found. Try a different search or filter.
+              <p className={`text-lg font-medium mb-4 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                No curated cards matched "{search.trim()}".
               </p>
+              {search.trim() ? (
+                <div className="flex flex-wrap justify-center gap-3">
+                  <Link
+                    to={`/plan?dest=${encodeURIComponent(search.trim())}`}
+                    className="btn-primary inline-flex items-center gap-2 text-sm"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    Generate AI Trip for "{search.trim()}"
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    className="btn-secondary text-sm"
+                  >
+                    Show All Destinations
+                  </button>
+                </div>
+              ) : (
+                <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  Try a different search or filter.
+                </p>
+              )}
             </div>
           )}
         </div>

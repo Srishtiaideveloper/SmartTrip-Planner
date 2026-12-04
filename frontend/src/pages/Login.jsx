@@ -88,6 +88,13 @@ function Login() {
     setRateLimitError('');
   };
 
+  // Auto-clear rate limit lockout after 60 seconds (matches backend 5/minute limiter)
+  useEffect(() => {
+    if (!rateLimitError) return;
+    const timer = setTimeout(() => setRateLimitError(''), 60000);
+    return () => clearTimeout(timer);
+  }, [rateLimitError]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -112,10 +119,10 @@ function Login() {
       setTimeout(() => navigate('/dashboard'), 800);
     } catch (err) {
       const message = err.message || 'Something went wrong. Please try again.';
-      // Check for rate limit error (429)
+      // Check for rate limit error (429) — backend allows 5 requests per minute
       if (err.status === 429) {
-        setRateLimitError('Too many attempts. Please wait 15 minutes before trying again.');
-        toast.error('Rate limit exceeded — try again in 15 minutes');
+        setRateLimitError('Too many attempts. Please wait 1 minute before trying again.');
+        toast.error('Rate limit exceeded — try again in 1 minute');
       } else {
         toast.error(message);
       }
@@ -387,25 +394,31 @@ function Login() {
                   </p>
                 </div>
 
-                {/* Demo Credentials Hint & 1-Click Auto Fill */}
-                <div className="mt-3 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-emerald-400 font-semibold">Demo Account</p>
-                      <p className="text-[11px] text-slate-400">srishti@example.com • Password123</p>
+                {/* Optional Demo Credentials Hint (only when VITE_ENABLE_DEMO_LOGIN=true) */}
+                {import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true' && (
+                  <div className="mt-3 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs text-emerald-400 font-semibold">Demo Account</p>
+                        <p className="text-[11px] text-slate-400">Use your configured local demo account</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormData({
+                            name: 'Demo User',
+                            email: import.meta.env.VITE_DEMO_EMAIL || 'srishti@example.com',
+                            password: import.meta.env.VITE_DEMO_PASSWORD || '',
+                          });
+                          toast.info('Demo email filled! Enter password and click Sign In.');
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition-all border border-emerald-500/30 shadow-sm"
+                      >
+                        ⚡ Fill Email
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFormData({ name: 'Srishti', email: 'srishti@example.com', password: 'Password123' });
-                        toast.info('Demo credentials auto-filled! Click Sign In.');
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition-all border border-emerald-500/30 shadow-sm"
-                    >
-                      ⚡ 1-Click Fill
-                    </button>
                   </div>
-                </div>
+                )}
 
                 {/* Footer Text */}
                 <p className="text-center text-xs text-slate-500 mt-6">

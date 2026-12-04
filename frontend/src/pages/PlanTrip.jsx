@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -39,13 +39,20 @@ export default function PlanTrip() {
   const toast = useToast();
   const { isDark } = useTheme();
 
-  // Form state — pre-fill destination from URL if coming from Destinations page
-  const [destination, setDestination] = useState(searchParams.get('dest') || '');
+  // Form state — pre-fill destination from URL (?dest= or ?destination=)
+  const urlDestination = searchParams.get('dest') || searchParams.get('destination') || '';
+  const [destination, setDestination] = useState(urlDestination);
   const [duration, setDuration] = useState(3);
   const [budget, setBudget] = useState(15000);
   const [travelStyle, setTravelStyle] = useState('Balanced');
   const [ecoFocus, setEcoFocus] = useState(true);
   const [preferences, setPreferences] = useState('');
+
+  useEffect(() => {
+    if (urlDestination) {
+      setDestination(urlDestination);
+    }
+  }, [urlDestination]);
 
   // AI state
   const [loading, setLoading] = useState(false);
@@ -55,6 +62,7 @@ export default function PlanTrip() {
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedTrip, setSavedTrip] = useState(null);
+  const [bookingTrip, setBookingTrip] = useState(null);
 
   const handleGenerate = async (e) => {
     e.preventDefault();
@@ -65,6 +73,7 @@ export default function PlanTrip() {
 
     setLoading(true);
     setItinerary(null);
+    setSavedTrip(null);
 
     try {
       const res = await apiPost('/ai/generate-itinerary', {
@@ -85,45 +94,46 @@ export default function PlanTrip() {
     }
   };
 
+  const buildTripPayload = () => {
+    const highlights = Array.isArray(itinerary.highlights)
+      ? itinerary.highlights.map(h => typeof h === 'string' ? h : (h?.name || h?.title || String(h)))
+      : [];
+    const tags = Array.isArray(itinerary.tags)
+      ? itinerary.tags.map(t => typeof t === 'string' ? t : String(t)).slice(0, 5)
+      : highlights.slice(0, 3);
+    const budgetStr = itinerary.budget_summary?.total
+      ? String(itinerary.budget_summary.total)
+      : `₹${budget.toLocaleString('en-IN')}`;
+    const durationStr = typeof itinerary.duration === 'string'
+      ? itinerary.duration
+      : `${duration} days`;
+
+    return {
+      destination: itinerary.destination || destination.trim(),
+      duration: durationStr,
+      budget: budgetStr,
+      eco_score: Math.min(100, Math.max(0, parseInt(itinerary.eco_score) || 75)),
+      status: 'planning',
+      date: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+      tags,
+      activities: highlights.slice(0, 6),
+      image: '🌍',
+      state: itinerary.state || '',
+      rating: 0,
+    };
+  };
+
   const handleSaveTrip = async () => {
     if (!itinerary) return;
+    if (savedTrip?.id) {
+      toast.info('This trip is already saved to your dashboard!');
+      return;
+    }
     setSaving(true);
 
     try {
-      // Extract highlights as plain string array
-      const highlights = Array.isArray(itinerary.highlights)
-        ? itinerary.highlights.map(h => typeof h === 'string' ? h : (h?.name || h?.title || String(h)))
-        : [];
-
-      // Extract tags as plain string array
-      const tags = Array.isArray(itinerary.tags)
-        ? itinerary.tags.map(t => typeof t === 'string' ? t : String(t)).slice(0, 5)
-        : highlights.slice(0, 3);
-
-      // Ensure budget is a string
-      const budgetStr = itinerary.budget_summary?.total
-        ? String(itinerary.budget_summary.total)
-        : `₹${budget.toLocaleString('en-IN')}`;
-
-      // Ensure duration is a string like "5 days"
-      const durationStr = typeof itinerary.duration === 'string'
-        ? itinerary.duration
-        : `${duration} days`;
-
-      const tripData = {
-        destination: itinerary.destination || destination.trim(),
-        duration: durationStr,
-        budget: budgetStr,
-        eco_score: Math.min(100, Math.max(0, parseInt(itinerary.eco_score) || 75)),
-        status: 'planning',
-        date: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-        tags,
-        activities: highlights.slice(0, 6),
-        image: '🌍',
-        state: itinerary.state || '',
-        rating: 0,
-      };
-      await apiPost('/trips', tripData);
+      const created = await apiPost('/trips', buildTripPayload());
+      setSavedTrip(created);
       toast.success('Trip saved to your dashboard! 🗺️');
       setTimeout(() => navigate('/dashboard'), 1000);
     } catch (err) {
@@ -133,46 +143,12 @@ export default function PlanTrip() {
     }
   };
 
-  // Book Trip — first save to DB so it gets a real ID, then open BookingModal
-  const handleBookTrip = async () => {
+  // Open BookingModal without creating a DB record prematurely;
+  // BookingModal saves/confirms the trip only after payment completes.
+  const handleBookTrip = () => {
     if (!itinerary) return;
-    setSaving(true);
-
-    try {
-      const highlights = Array.isArray(itinerary.highlights)
-        ? itinerary.highlights.map(h => typeof h === 'string' ? h : (h?.name || h?.title || String(h)))
-        : [];
-      const tags = Array.isArray(itinerary.tags)
-        ? itinerary.tags.map(t => typeof t === 'string' ? t : String(t)).slice(0, 5)
-        : highlights.slice(0, 3);
-      const budgetStr = itinerary.budget_summary?.total
-        ? String(itinerary.budget_summary.total)
-        : `₹${budget.toLocaleString('en-IN')}`;
-      const durationStr = typeof itinerary.duration === 'string'
-        ? itinerary.duration
-        : `${duration} days`;
-
-      const tripData = {
-        destination: itinerary.destination || destination.trim(),
-        duration: durationStr,
-        budget: budgetStr,
-        eco_score: Math.min(100, Math.max(0, parseInt(itinerary.eco_score) || 75)),
-        status: 'planning',
-        date: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-        tags,
-        activities: highlights.slice(0, 6),
-        image: '🌍',
-        state: itinerary.state || '',
-        rating: 0,
-      };
-      const created = await apiPost('/trips', tripData);
-      setSavedTrip(created);
-      setIsBookingOpen(true);
-    } catch (err) {
-      toast.error('Failed to save trip: ' + err.message);
-    } finally {
-      setSaving(false);
-    }
+    setBookingTrip(savedTrip?.id ? savedTrip : buildTripPayload());
+    setIsBookingOpen(true);
   };
 
   return (
@@ -722,11 +698,13 @@ export default function PlanTrip() {
                   <div className="flex flex-col sm:flex-row gap-3">
                     <button
                       onClick={handleSaveTrip}
-                      disabled={saving}
+                      disabled={saving || !!savedTrip?.id}
                       className="flex-1 btn-primary flex items-center justify-center gap-2 py-3 text-sm font-semibold"
                     >
                       {saving ? (
                         <><Loader variant="spinner" size="sm" color="text-white" /> Saving...</>
+                      ) : savedTrip?.id ? (
+                        <><CheckCircle className="w-4 h-4" /> Saved to Dashboard</>
                       ) : (
                         <><Save className="w-4 h-4" /> Save to Dashboard</>
                       )}
@@ -783,11 +761,18 @@ export default function PlanTrip() {
 
       <BookingModal
         isOpen={isBookingOpen}
-        trip={savedTrip}
-        onClose={() => setIsBookingOpen(false)}
-        onBookingSuccess={() => {
-          toast.success('Trip booked! Redirecting to dashboard...');
-          setTimeout(() => navigate('/dashboard'), 1500);
+        trip={bookingTrip || savedTrip}
+        onClose={() => {
+          setIsBookingOpen(false);
+          if (savedTrip?.status === 'confirmed') {
+            navigate('/dashboard');
+          }
+        }}
+        onBookingSuccess={(confirmedTrip) => {
+          if (confirmedTrip) {
+            setSavedTrip(confirmedTrip);
+            setBookingTrip(confirmedTrip);
+          }
         }}
       />
 

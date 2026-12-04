@@ -180,34 +180,33 @@ function Dashboard() {
   // Auth redirect is handled by <ProtectedRoute> in App.jsx
 
   // ── Fetch all dashboard data from backend ──
-  useEffect(() => {
+  const fetchDashboardData = useCallback(async (showSpinner = true) => {
     if (!isAuthenticated) return;
+    if (showSpinner) setLoadingData(true);
+    setError(null);
+    try {
+      const [statsRes, activityRes, tripsRes] = await Promise.all([
+        apiGet('/dashboard/stats'),
+        apiGet('/dashboard/activity'),
+        apiGet('/trips'),
+      ]);
 
-    async function fetchDashboardData() {
-      setLoadingData(true);
-      setError(null);
-      try {
-        const [statsRes, activityRes, tripsRes] = await Promise.all([
-          apiGet('/dashboard/stats'),
-          apiGet('/dashboard/activity'),
-          apiGet('/trips'),
-        ]);
-
-        setStatsData(statsRes);
-        setActivityData(activityRes.activity);
-        setSustainabilityData(activityRes.sustainability);
-        setTrips(tripsRes);
-      } catch (err) {
-        console.error('Failed to load dashboard data:', err);
-        setError(err.message);
-        toast.error('Failed to load dashboard data. Please try again.');
-      } finally {
-        setLoadingData(false);
-      }
+      setStatsData(statsRes);
+      setActivityData(activityRes.activity);
+      setSustainabilityData(activityRes.sustainability);
+      setTrips(tripsRes);
+    } catch (err) {
+      console.error('Failed to load dashboard data:', err);
+      if (showSpinner) setError(err.message);
+      toast.error('Failed to load dashboard data. Please try again.');
+    } finally {
+      if (showSpinner) setLoadingData(false);
     }
+  }, [isAuthenticated, toast]);
 
-    fetchDashboardData();
-  }, [isAuthenticated]);
+  useEffect(() => {
+    fetchDashboardData(true);
+  }, [fetchDashboardData]);
 
   // ── Delete a trip (with confirmation dialog) ──
   const handleDeleteConfirm = useCallback(async () => {
@@ -217,24 +216,27 @@ function Dashboard() {
       await apiDelete(`/trips/${deletingTrip.id}`);
       setTrips((prev) => prev.filter((t) => t.id !== deletingTrip.id));
       toast.success('Trip deleted successfully');
+      await fetchDashboardData(false);
     } catch (err) {
       toast.error('Failed to delete trip');
     } finally {
       setDeleteLoading(false);
       setDeletingTrip(null);
     }
-  }, [deletingTrip, toast]);
+  }, [deletingTrip, toast, fetchDashboardData]);
 
-  // ── Handle trip updated from EditTripModal ──
-  const handleTripUpdated = useCallback((updatedTrip) => {
+  // ── Handle trip updated / created / booked (refresh stats & activity chart) ──
+  const handleTripUpdated = useCallback(async (updatedTrip) => {
     setTrips((prev) =>
       prev.map((t) => (t.id === updatedTrip.id ? updatedTrip : t))
     );
-  }, []);
+    await fetchDashboardData(false);
+  }, [fetchDashboardData]);
 
-  const handleTripCreated = useCallback((newTrip) => {
+  const handleTripCreated = useCallback(async (newTrip) => {
     setTrips((prev) => [newTrip, ...prev]);
-  }, []);
+    await fetchDashboardData(false);
+  }, [fetchDashboardData]);
 
   // ── Quick Actions handlers ──
   const quickActions = [
@@ -329,11 +331,19 @@ function Dashboard() {
     ...(statIconMap[card.label] || statIconMap['Total Trips']),
   }));
 
+  const ecoStatusLabel = useMemo(() => {
+    const score = statsData?.eco_score || 0;
+    if (!trips.length || score === 0) return 'No data';
+    if (score >= 85) return 'Excellent';
+    if (score >= 70) return 'Good';
+    return 'Moderate';
+  }, [statsData, trips.length]);
+
   return (
-    <div className={`min-h-screen ${tc.pageBg}`}>
+    <div className={`min-h-screen overflow-x-hidden ${tc.pageBg}`}>
       <Navbar />
 
-      <main className="pt-20 sm:pt-24 pb-12">
+      <main className="pt-20 sm:pt-24 pb-12 overflow-x-hidden">
         <div className="container-custom">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
@@ -392,32 +402,31 @@ function Dashboard() {
           </div>
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 mb-8">
             {statCards.map((stat, i) => {
               const StatIcon = stat.icon;
               return (
                 <div
                   key={i}
-                  className={`glass-card p-5 sm:p-6 transition-all duration-500 group cursor-default bg-gradient-to-br ${stat.bgGradient} ${isDark ? 'hover:bg-white/[0.08]' : 'hover:shadow-md'}`}
+                  className={`min-w-0 glass-card p-3.5 sm:p-6 transition-all duration-500 group cursor-default bg-gradient-to-br ${stat.bgGradient} ${isDark ? 'hover:bg-white/[0.08]' : 'hover:shadow-md'}`}
                 >
-                  <div className="flex items-start justify-between mb-4">
-                    <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br ${stat.iconBg} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                      <StatIcon className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-white" />
+                  <div className="flex flex-wrap items-start justify-between gap-2 mb-3 sm:mb-4">
+                    <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br ${stat.iconBg} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300 flex-shrink-0`}>
+                      <StatIcon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                     </div>
-                    <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium ${
+                    <div className={`flex items-center gap-1 px-2 py-0.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-medium max-w-full truncate ${
                       stat.trend === 'up'
                         ? 'bg-emerald-500/10 text-emerald-500'
-                        : 'bg-rose-500/10 text-rose-500'
+                        : stat.trend === 'down'
+                          ? 'bg-rose-500/10 text-rose-500'
+                          : isDark ? 'bg-white/5 text-slate-400' : 'bg-slate-100 text-slate-500'
                     }`}>
-                      {stat.trend === 'up' ? (
-                        <TrendingUp className="w-3 h-3" />
-                      ) : (
-                        <TrendingDown className="w-3 h-3" />
-                      )}
-                      {stat.change}
+                      {stat.trend === 'up' && <TrendingUp className="w-3 h-3 flex-shrink-0" />}
+                      {stat.trend === 'down' && <TrendingDown className="w-3 h-3 flex-shrink-0" />}
+                      <span className="truncate">{stat.change}</span>
                     </div>
                   </div>
-                  <div className={`text-2xl sm:text-3xl font-bold mb-1 ${tc.heading}`}>{stat.value}</div>
+                  <div className={`text-xl sm:text-3xl font-bold mb-1 ${tc.heading}`}>{stat.value}</div>
                   <div className={`text-xs sm:text-sm ${tc.body}`}>{stat.label}</div>
                 </div>
               );
@@ -428,8 +437,8 @@ function Dashboard() {
           {(activeTab === 'overview' || activeTab === 'analytics') && (
             <div className="grid lg:grid-cols-3 gap-5 mb-8">
               {/* Activity Chart */}
-              <div className="lg:col-span-2 glass-card p-5 sm:p-6">
-                <div className="flex items-center justify-between mb-6">
+              <div className="lg:col-span-2 min-w-0 overflow-hidden glass-card p-4 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
                   <div>
                     <h3 className={`text-lg font-bold ${tc.heading}`}>Trip Activity</h3>
                     <p className={`text-xs mt-0.5 ${tc.subtext}`}>Monthly trips & eco score trends</p>
@@ -494,15 +503,15 @@ function Dashboard() {
               </div>
 
               {/* Sustainability Score */}
-              <div className="glass-card p-5 sm:p-6">
-                <div className="flex items-center justify-between mb-6">
+              <div className="min-w-0 glass-card p-4 sm:p-6">
+                <div className="flex items-center justify-between gap-2 mb-6">
                   <div>
                     <h3 className={`text-lg font-bold ${tc.heading}`}>Eco Impact</h3>
                     <p className={`text-xs mt-0.5 ${tc.subtext}`}>Sustainability breakdown</p>
                   </div>
-                  <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-500 text-xs font-medium">
+                  <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-500 text-xs font-medium flex-shrink-0">
                     <Leaf className="w-3 h-3" />
-                    Excellent
+                    {ecoStatusLabel}
                   </div>
                 </div>
 
@@ -544,21 +553,21 @@ function Dashboard() {
               </div>
               <div className="grid sm:grid-cols-2 gap-4 text-xs">
                 <div className="p-3 rounded-lg bg-white/5 border border-white/5">
-                  <p className="font-semibold text-emerald-400 mb-1">🌿 CO₂ Saved Formula</p>
+                  <p className="font-semibold text-emerald-400 mb-1">🌿 Estimated CO₂ Saved</p>
                   <p className={tc.subtext}>
-                    <code className="text-emerald-300">CO₂ Saved = (Days × 80 km/day) × 0.17 kg CO₂/km</code>
+                    <code className="text-emerald-300 break-words">CO₂ Saved = Eco Score × 0.025 tonnes / trip</code>
                   </p>
                   <p className={`mt-1 text-[11px] ${tc.muted}`}>
-                    Calculates emissions offset by choosing EV/rail & sustainable accommodation vs traditional cars.
+                    Estimated emissions offset per trip based on sustainable transit and stay choices.
                   </p>
                 </div>
                 <div className="p-3 rounded-lg bg-white/5 border border-white/5">
-                  <p className="font-semibold text-teal-400 mb-1">⭐ Eco Score Formula (0 - 100)</p>
+                  <p className="font-semibold text-teal-400 mb-1">⭐ Eco Score Breakdown</p>
                   <p className={tc.subtext}>
-                    <code className="text-teal-300">Base 70 + 10 (Transit) + 10 (Green Stay) + (Activities × 2)</code>
+                    <code className="text-teal-300 break-words">Weighted from Transport, Stays, Activities & Food</code>
                   </p>
                   <p className={`mt-1 text-[11px] ${tc.muted}`}>
-                    Updates dynamically whenever you add sustainable activities or eco-certified stays to your trip.
+                    Updates dynamically from your saved trips, tags, and planned activities.
                   </p>
                 </div>
               </div>
@@ -569,7 +578,7 @@ function Dashboard() {
           {(activeTab === 'overview' || activeTab === 'trips' || activeTab === 'sustainability') && (
             <div className="grid lg:grid-cols-3 gap-5 mb-8">
               {/* Recent / All Itineraries */}
-              <div className="lg:col-span-2 glass-card p-5 sm:p-6">
+              <div className="lg:col-span-2 min-w-0 glass-card p-4 sm:p-6">
                 <div className="flex items-center justify-between mb-6">
                   <div>
                     <h3 className={`text-lg font-bold ${tc.heading}`}>
@@ -610,60 +619,62 @@ function Dashboard() {
                         <div
                           key={trip.id}
                           onClick={() => setSelectedTripDetails(trip)}
-                          className={`flex items-center gap-4 p-4 rounded-xl border transition-all duration-300 group cursor-pointer ${tc.cardBg} ${tc.cardBorder} ${tc.cardHoverBg} ${tc.cardHoverBorder}`}
+                          className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl border transition-all duration-300 group cursor-pointer ${tc.cardBg} ${tc.cardBorder} ${tc.cardHoverBg} ${tc.cardHoverBorder}`}
                         >
-                          {/* Real Destination Photo Thumbnail */}
-                          <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 relative shadow-md group-hover:shadow-lg transition-all duration-300 border border-white/10">
-                            <img
-                              src={getDestinationImages(trip.destination)[0]}
-                              alt={trip.destination}
-                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                              onError={(e) => {
-                                e.target.style.display = 'none';
-                              }}
-                            />
-                          </div>
+                          <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                            {/* Real Destination Photo Thumbnail */}
+                            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden flex-shrink-0 relative shadow-md group-hover:shadow-lg transition-all duration-300 border border-white/10">
+                              <img
+                                src={getDestinationImages(trip.destination)[0]}
+                                alt={trip.destination}
+                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
+                                }}
+                              />
+                            </div>
 
-                          {/* Info */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <h4 className={`text-sm font-semibold truncate ${tc.heading}`}>{trip.destination}</h4>
-                              {trip.state && (
-                                <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${isDark ? 'bg-amber-500/10 text-amber-400' : 'bg-amber-50 text-amber-600'}`}>
-                                  {trip.state}
-                                </span>
-                              )}
-                              <div className="flex gap-1.5 hidden sm:flex">
-                                {trip.tags.map((tag, i) => (
-                                  <span key={i} className={`px-2 py-0.5 text-[10px] font-medium rounded-full ${isDark ? 'bg-white/5 text-slate-400' : 'bg-slate-100 text-slate-500'}`}>
-                                    {tag}
+                            {/* Info */}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                                <h4 className={`text-sm font-semibold truncate max-w-full ${tc.heading}`}>{trip.destination}</h4>
+                                {trip.state && (
+                                  <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${isDark ? 'bg-amber-500/10 text-amber-400' : 'bg-amber-50 text-amber-600'}`}>
+                                    {trip.state}
                                   </span>
-                                ))}
+                                )}
+                                <div className="hidden sm:flex gap-1.5">
+                                  {trip.tags.map((tag, i) => (
+                                    <span key={i} className={`px-2 py-0.5 text-[10px] font-medium rounded-full ${isDark ? 'bg-white/5 text-slate-400' : 'bg-slate-100 text-slate-500'}`}>
+                                      {tag}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
+                                <span className={`flex items-center gap-1 text-xs ${tc.subtext}`}>
+                                  <Clock className="w-3 h-3" />
+                                  {trip.duration}
+                                </span>
+                                <span className={`text-xs ${tc.muted}`}>•</span>
+                                <span className={`text-xs ${tc.subtext}`}>{trip.budget}</span>
+                                <span className={`text-xs ${tc.muted}`}>•</span>
+                                <span className={`text-xs ${tc.muted}`}>{trip.date}</span>
+                                {trip.rating > 0 && (
+                                  <>
+                                    <span className={`text-xs ${tc.muted}`}>•</span>
+                                    <span className="flex items-center gap-0.5 text-xs text-amber-500">
+                                      <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                      {trip.rating}/5
+                                    </span>
+                                  </>
+                                )}
                               </div>
                             </div>
-                            <div className="flex items-center gap-3 mt-1">
-                              <span className={`flex items-center gap-1 text-xs ${tc.subtext}`}>
-                                <Clock className="w-3 h-3" />
-                                {trip.duration}
-                              </span>
-                              <span className={`text-xs ${tc.muted}`}>•</span>
-                              <span className={`text-xs ${tc.subtext}`}>{trip.budget}</span>
-                              <span className={`text-xs ${tc.muted}`}>•</span>
-                              <span className={`text-xs ${tc.muted}`}>{trip.date}</span>
-                              {trip.rating > 0 && (
-                                <>
-                                  <span className={`text-xs ${tc.muted}`}>•</span>
-                                  <span className="flex items-center gap-0.5 text-xs text-amber-500">
-                                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                                    {trip.rating}/5
-                                  </span>
-                                </>
-                              )}
-                            </div>
                           </div>
 
-                          {/* Eco Score + Delete */}
-                          <div className="flex items-center gap-2 flex-shrink-0">
+                          {/* Eco Score + Actions */}
+                          <div className="flex items-center justify-end gap-2 flex-shrink-0">
                             <div className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold ${
                               trip.eco_score >= 95
                                 ? 'bg-emerald-500/10 text-emerald-500'
@@ -679,7 +690,7 @@ function Dashboard() {
                                 e.stopPropagation();
                                 setEditingTrip(trip);
                               }}
-                              className={`p-1.5 rounded-lg transition-all duration-200 opacity-0 group-hover:opacity-100 ${isDark ? 'text-slate-600 hover:text-emerald-400 hover:bg-emerald-500/10' : 'text-slate-400 hover:text-emerald-500 hover:bg-emerald-50'}`}
+                              className={`p-1.5 rounded-lg transition-all duration-200 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${isDark ? 'text-slate-400 sm:text-slate-600 hover:text-emerald-400 hover:bg-emerald-500/10' : 'text-slate-500 sm:text-slate-400 hover:text-emerald-500 hover:bg-emerald-50'}`}
                               title="Edit trip"
                             >
                               <Pencil className="w-3.5 h-3.5" />
@@ -689,7 +700,7 @@ function Dashboard() {
                                 e.stopPropagation();
                                 setDeletingTrip(trip);
                               }}
-                              className={`p-1.5 rounded-lg transition-all duration-200 opacity-0 group-hover:opacity-100 ${isDark ? 'text-slate-600 hover:text-red-400 hover:bg-red-500/10' : 'text-slate-400 hover:text-red-500 hover:bg-red-50'}`}
+                              className={`p-1.5 rounded-lg transition-all duration-200 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 ${isDark ? 'text-slate-400 sm:text-slate-600 hover:text-red-400 hover:bg-red-500/10' : 'text-slate-500 sm:text-slate-400 hover:text-red-500 hover:bg-red-50'}`}
                               title="Delete trip"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -704,7 +715,7 @@ function Dashboard() {
               </div>
 
               {/* Upcoming Trips */}
-              <div className="glass-card p-5 sm:p-6">
+              <div className="min-w-0 glass-card p-4 sm:p-6">
                 <div className="flex items-center justify-between mb-6">
                   <div>
                     <h3 className={`text-lg font-bold ${tc.heading}`}>Upcoming</h3>
@@ -730,8 +741,8 @@ function Dashboard() {
                         className={`p-4 rounded-xl border transition-all duration-300 group cursor-pointer ${tc.cardBg} ${tc.cardBorder} hover:border-emerald-500/20 ${tc.cardHoverBg}`}
                       >
                         {/* Header with Photo Thumbnail */}
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex items-center gap-3">
+                        <div className="flex items-start justify-between gap-2 mb-3">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
                             <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 border border-white/10 shadow-sm">
                               <img
                                 src={getDestinationImages(trip.destination)[0]}
@@ -739,12 +750,12 @@ function Dashboard() {
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                               />
                             </div>
-                            <div>
-                              <h4 className={`text-sm font-semibold ${tc.heading}`}>{trip.destination}</h4>
+                            <div className="min-w-0 flex-1">
+                              <h4 className={`text-sm font-semibold truncate ${tc.heading}`}>{trip.destination}</h4>
                               <p className={`text-xs mt-0.5 ${tc.subtext}`}>{trip.date}</p>
                             </div>
                           </div>
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider ${
+                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider flex-shrink-0 ${
                             trip.status === 'confirmed'
                               ? 'bg-emerald-500/10 text-emerald-500'
                               : 'bg-amber-500/10 text-amber-500'
@@ -858,6 +869,7 @@ function Dashboard() {
         isOpen={!!selectedTripDetails}
         trip={selectedTripDetails}
         onClose={() => setSelectedTripDetails(null)}
+        onBookingSuccess={handleTripUpdated}
       />
 
       <ConfirmDialog
