@@ -27,9 +27,15 @@ def get_engine():
         IS_PERSISTENT_DB = False
         return create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 
+    # requirements.txt installs psycopg2, so name that driver explicitly
+    url = DATABASE_URL
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            url = "postgresql+psycopg2://" + url[len(prefix):]
+
     try:
         pg_engine = create_engine(
-            DATABASE_URL,
+            url,
             pool_pre_ping=True,
             pool_size=5,
             max_overflow=10,
