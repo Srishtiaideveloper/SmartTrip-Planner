@@ -2,7 +2,7 @@
 AI Service — Multi-Model Fallback System for SmartTrip Planner.
 
 Strategy Chain:
-  1. Google Gemini API (gemini-3.6-flash → gemini-3.5-flash-lite → gemini-flash-latest)
+  1. Google Gemini API (gemini-2.5-flash → gemini-2.5-flash-lite → gemini-flash-latest)
   2. Ollama Local LLM (local development only, when OLLAMA_URL or non-production localhost:11434 is available)
   3. Hugging Face Inference API (open-source fallback)
   4. Offline template-based itinerary generator (last-resort fallback)
@@ -19,20 +19,12 @@ from config import GEMINI_API_KEY, IS_PRODUCTION
 # ── Gemini Setup ──────────────────────────────────────────────────────────────
 
 GEMINI_MODELS = [
-    "gemini-3.8-flash",
-    "gemini-3.6-flash",
-    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
     "gemini-flash-latest",
 ]
 
 GEMINI_AVAILABLE = bool(GEMINI_API_KEY and GEMINI_API_KEY != "YOUR_GEMINI_API_KEY_HERE")
-
-if GEMINI_AVAILABLE:
-    try:
-        import google.generativeai as genai
-        genai.configure(api_key=GEMINI_API_KEY)
-    except Exception:
-        GEMINI_AVAILABLE = False
 
 # ── System Prompt ─────────────────────────────────────────────────────────────
 
@@ -137,26 +129,44 @@ Respond in this EXACT JSON format:
 # ── Strategy 1: Gemini (multiple model fallback) ─────────────────────────────
 
 async def _try_gemini(prompt: str) -> dict | None:
-    """Try active Gemini models in sequence without blocking the event loop."""
+    """Try active Gemini models via REST API (supports both AQ. and AIza... keys) with strict timeout."""
     if not GEMINI_AVAILABLE:
         return None
+
+    import requests
 
     for model_name in GEMINI_MODELS:
         try:
             def _call_model():
-                model = genai.GenerativeModel(
-                    model_name=model_name,
-                    generation_config={
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                payload = {
+                    "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {
                         "temperature": 0.7,
-                        "top_p": 0.9,
-                        "max_output_tokens": 8192,
-                        "response_mime_type": "application/json",
+                        "topP": 0.9,
+                        "maxOutputTokens": 8192,
+                        "responseMimeType": "application/json",
                     },
+                }
+                resp = requests.post(
+                    url,
+                    headers={
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": GEMINI_API_KEY,
+                    },
+                    json=payload,
+                    timeout=15,
                 )
-                return model.generate_content([SYSTEM_PROMPT, prompt])
+                resp.raise_for_status()
+                return resp.json()
 
-            response = await asyncio.to_thread(_call_model)
-            response_text = response.text.strip()
+            data = await asyncio.wait_for(asyncio.to_thread(_call_model), timeout=18)
+            candidates = data.get("candidates") or []
+            if not candidates:
+                continue
+            parts = candidates[0].get("content", {}).get("parts") or []
+            response_text = "".join(p.get("text", "") for p in parts).strip()
             result = _parse_json(response_text)
             if result:
                 result["_ai_provider"] = f"Google Gemini ({model_name})"
@@ -242,10 +252,10 @@ async def _try_huggingface(prompt: str) -> dict | None:
                     headers={"Content-Type": "application/json"},
                     method="POST",
                 )
-                resp = urllib.request.urlopen(req, timeout=20)
+                resp = urllib.request.urlopen(req, timeout=10)
                 return json.loads(resp.read())
 
-            data = await asyncio.to_thread(_call_hf)
+            data = await asyncio.wait_for(asyncio.to_thread(_call_hf), timeout=12)
 
             if isinstance(data, list) and len(data) > 0:
                 text = data[0].get("generated_text", "")
