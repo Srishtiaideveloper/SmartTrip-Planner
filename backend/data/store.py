@@ -26,6 +26,8 @@ def create_tables():
                 alter_statements.append("ALTER TABLE trips ADD COLUMN state VARCHAR(100)")
             if "rating" not in existing_cols:
                 alter_statements.append("ALTER TABLE trips ADD COLUMN rating INTEGER")
+            if "notes" not in existing_cols:
+                alter_statements.append("ALTER TABLE trips ADD COLUMN notes TEXT")
 
             if engine.dialect.name == "postgresql":
                 with engine.begin() as conn:
