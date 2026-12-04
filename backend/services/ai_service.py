@@ -2,25 +2,25 @@
 AI Service — Multi-Model Fallback System for SmartTrip Planner.
 
 Strategy Chain:
-  1. Google Gemini API (gemini-2.0-flash → gemini-2.0-flash-lite → gemini-flash-latest)
-  2. Ollama Local LLM (llama3.2 / mistral / deepseek running on http://localhost:11434)
-  3. Hugging Face Inference API (free, open-source models)
-  4. Ultimate fallback: Smart template-based itinerary generator (offline, zero failure)
-
-This guarantees the AI feature NEVER fails for the user under any network or API limit condition.
+  1. Google Gemini API (gemini-3.6-flash → gemini-3.5-flash-lite → gemini-flash-latest)
+  2. Ollama Local LLM (local development only, when OLLAMA_URL or non-production localhost:11434 is available)
+  3. Hugging Face Inference API (open-source fallback)
+  4. Offline template-based itinerary generator (last-resort fallback)
 """
 
+import asyncio
 import json
+import os
 import re
 import random
 import urllib.request
-from config import GEMINI_API_KEY
+from config import GEMINI_API_KEY, IS_PRODUCTION
 
 # ── Gemini Setup ──────────────────────────────────────────────────────────────
 
 GEMINI_MODELS = [
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
     "gemini-flash-latest",
 ]
 
@@ -136,22 +136,25 @@ Respond in this EXACT JSON format:
 # ── Strategy 1: Gemini (multiple model fallback) ─────────────────────────────
 
 async def _try_gemini(prompt: str) -> dict | None:
-    """Try multiple Gemini models in sequence."""
+    """Try active Gemini models in sequence without blocking the event loop."""
     if not GEMINI_AVAILABLE:
         return None
 
     for model_name in GEMINI_MODELS:
         try:
-            model = genai.GenerativeModel(
-                model_name=model_name,
-                generation_config={
-                    "temperature": 0.7,
-                    "top_p": 0.9,
-                    "max_output_tokens": 4096,
-                    "response_mime_type": "application/json",
-                },
-            )
-            response = model.generate_content([SYSTEM_PROMPT, prompt])
+            def _call_model():
+                model = genai.GenerativeModel(
+                    model_name=model_name,
+                    generation_config={
+                        "temperature": 0.7,
+                        "top_p": 0.9,
+                        "max_output_tokens": 8192,
+                        "response_mime_type": "application/json",
+                    },
+                )
+                return model.generate_content([SYSTEM_PROMPT, prompt])
+
+            response = await asyncio.to_thread(_call_model)
             response_text = response.text.strip()
             result = _parse_json(response_text)
             if result:
@@ -164,18 +167,23 @@ async def _try_gemini(prompt: str) -> dict | None:
     return None
 
 
-# ── Strategy 2: Ollama Local LLM (free, offline, local) ──────────────────────
+# ── Strategy 2: Ollama Local LLM (local development only) ─────────────────────
 
 async def _try_ollama(prompt: str) -> dict | None:
     """
-    Try local Ollama server if running on http://localhost:11434.
-    Supports llama3.2, llama3, mistral, gemma2, and deepseek-r1.
+    Try Ollama server only in local dev or when OLLAMA_URL is explicitly set.
+    Skipped in cloud deployments like Render where localhost:11434 is not running.
     """
+    ollama_base = os.getenv("OLLAMA_URL", "").strip()
+    if IS_PRODUCTION and not ollama_base:
+        return None
+    ollama_base = (ollama_base or "http://localhost:11434").rstrip("/")
+
     OLLAMA_MODELS = ["llama3.2", "llama3", "mistral", "gemma2", "deepseek-r1"]
 
     for model in OLLAMA_MODELS:
         try:
-            url = "http://localhost:11434/api/generate"
+            url = f"{ollama_base}/api/generate"
             payload = json.dumps({
                 "model": model,
                 "prompt": f"{SYSTEM_PROMPT}\n\n{prompt}",
@@ -183,14 +191,16 @@ async def _try_ollama(prompt: str) -> dict | None:
                 "format": "json",
             }).encode()
 
-            req = urllib.request.Request(
-                url, data=payload,
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            # Short 3-second timeout so non-running Ollama won't delay the chain
-            resp = urllib.request.urlopen(req, timeout=3)
-            data = json.loads(resp.read())
+            def _call_ollama():
+                req = urllib.request.Request(
+                    url, data=payload,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                resp = urllib.request.urlopen(req, timeout=3)
+                return json.loads(resp.read())
+
+            data = await asyncio.to_thread(_call_ollama)
             response_text = data.get("response", "").strip()
 
             result = _parse_json(response_text)
@@ -204,10 +214,10 @@ async def _try_ollama(prompt: str) -> dict | None:
     return None
 
 
-# ── Strategy 2: Hugging Face Inference API (free, no key) ────────────────────
+# ── Strategy 3: Hugging Face Inference API ────────────────────────────────────
 
 async def _try_huggingface(prompt: str) -> dict | None:
-    """Try Hugging Face free inference API."""
+    """Try Hugging Face inference API without blocking the event loop."""
     HF_MODELS = [
         "mistralai/Mistral-7B-Instruct-v0.3",
         "HuggingFaceH4/zephyr-7b-beta",
@@ -225,13 +235,16 @@ async def _try_huggingface(prompt: str) -> dict | None:
                 },
             }).encode()
 
-            req = urllib.request.Request(
-                url, data=payload,
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            resp = urllib.request.urlopen(req, timeout=45)
-            data = json.loads(resp.read())
+            def _call_hf():
+                req = urllib.request.Request(
+                    url, data=payload,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                resp = urllib.request.urlopen(req, timeout=20)
+                return json.loads(resp.read())
+
+            data = await asyncio.to_thread(_call_hf)
 
             if isinstance(data, list) and len(data) > 0:
                 text = data[0].get("generated_text", "")
