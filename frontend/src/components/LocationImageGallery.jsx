@@ -40,18 +40,20 @@ async function fetchPlacePhotos(placeName) {
     console.warn('Commons fetch error for:', placeName, e);
   }
 
-  // Strategy 2: If < 3 photos found, fallback to Unsplash Source per-place search
-  if (photos.length < 3) {
-    const q = encodeURIComponent(placeName.replace(/[^a-zA-Z0-9\s]/g, ''));
-    const unsplashPhotos = [
-      `https://source.unsplash.com/600x400/?${q},landmark`,
-      `https://source.unsplash.com/600x400/?${q},tourism`,
-      `https://source.unsplash.com/600x400/?${q},place`,
-      `https://source.unsplash.com/600x400/?${q}`,
-    ];
-    for (const u of unsplashPhotos) {
-      if (!photos.includes(u)) photos.push(u);
-      if (photos.length >= 4) break;
+  // Strategy 2: Wikipedia summary thumbnail fallback if Wikimedia search had < 2 photos
+  if (photos.length < 2) {
+    try {
+      const wikiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(placeName.trim())}`;
+      const wRes = await fetch(wikiUrl);
+      if (wRes.ok) {
+        const wData = await wRes.json();
+        const thumb = wData.thumbnail?.source || wData.originalimage?.source;
+        if (thumb && !photos.includes(thumb)) {
+          photos.push(thumb);
+        }
+      }
+    } catch (e) {
+      // Ignore Wikipedia fallback errors
     }
   }
 
@@ -105,8 +107,7 @@ export default function LocationImageGallery({ placeName, title = 'Real Location
                 alt={`${placeName} photo ${i + 1}`}
                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                 onError={(e) => {
-                  // Fallback if image fails to load
-                  e.target.src = `https://source.unsplash.com/600x400/?${encodeURIComponent(placeName)},place&sig=${i}`;
+                  e.currentTarget.parentElement.style.display = 'none';
                 }}
               />
             </div>
