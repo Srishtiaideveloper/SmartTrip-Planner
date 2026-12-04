@@ -140,9 +140,17 @@ def create_trip(
         rating=trip_data.rating,
         user_id=current_user["id"],
     )
-    db.add(new_trip)
-    db.commit()
-    db.refresh(new_trip)
+    try:
+        db.add(new_trip)
+        db.commit()
+        db.refresh(new_trip)
+    except Exception as e:
+        db.rollback()
+        print(f"[ERROR] create_trip failed: {type(e).__name__}: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to save trip: {type(e).__name__}",
+        )
 
     return TripResponse(**new_trip.to_dict())
 
