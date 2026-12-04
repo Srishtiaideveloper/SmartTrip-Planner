@@ -15,7 +15,7 @@ from auth.utils import hash_password
 
 # ── Create All Tables ──────────────────────────────────────────────────────────
 def create_tables():
-    """Create all PostgreSQL tables defined in ORM models (if not exist) and ensure missing columns exist."""
+    """Create all PostgreSQL tables defined in ORM models (if not exist) and ensure schema compatibility."""
     Base.metadata.create_all(bind=engine)
     try:
         inspector = inspect(engine)
@@ -26,6 +26,21 @@ def create_tables():
                 alter_statements.append("ALTER TABLE trips ADD COLUMN state VARCHAR(100)")
             if "rating" not in existing_cols:
                 alter_statements.append("ALTER TABLE trips ADD COLUMN rating INTEGER")
+
+            if engine.dialect.name == "postgresql":
+                with engine.begin() as conn:
+                    rows = conn.execute(text(
+                        "SELECT column_name, data_type FROM information_schema.columns "
+                        "WHERE table_name = 'trips' AND column_name IN ('tags', 'activities')"
+                    )).fetchall()
+                    for col_name, data_type in rows:
+                        if data_type == "ARRAY":
+                            alter_statements.extend([
+                                f"ALTER TABLE trips ALTER COLUMN {col_name} DROP DEFAULT",
+                                f"ALTER TABLE trips ALTER COLUMN {col_name} TYPE jsonb USING COALESCE(to_jsonb({col_name}), '[]'::jsonb)",
+                                f"ALTER TABLE trips ALTER COLUMN {col_name} SET DEFAULT '[]'::jsonb",
+                            ])
+
             if alter_statements:
                 with engine.begin() as conn:
                     for stmt in alter_statements:
