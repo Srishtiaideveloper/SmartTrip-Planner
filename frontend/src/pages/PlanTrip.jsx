@@ -8,6 +8,7 @@ import NearbyPlaces from '../components/NearbyPlaces';
 import LocationImageGallery from '../components/LocationImageGallery';
 import WeatherWidget from '../components/WeatherWidget';
 import ShareTripModal from '../components/ShareTripModal';
+import ItineraryRouteMap from '../components/ItineraryRouteMap';
 import { Loader } from '../components/ui';
 import { useToast } from '../components/ui/Toast';
 import { useTheme } from '../context/ThemeContext';
@@ -462,6 +463,52 @@ export default function PlanTrip() {
                       </div>
                     </div>
 
+                    {/* Verified Carbon & Eco-Score Formula Card */}
+                    {itinerary.carbon_analysis && (
+                      <div className={`mb-4 p-4 rounded-xl border ${isDark ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-emerald-50 border-emerald-200'}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                          <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+                            Verified Carbon Calculator ({itinerary.carbon_analysis.distance_km} km)
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            itinerary.carbon_analysis.within_budget
+                              ? 'bg-emerald-500/20 text-emerald-400'
+                              : 'bg-amber-500/20 text-amber-400'
+                          }`}>
+                            Budget: {itinerary.carbon_analysis.chosen_emissions_kg} / {itinerary.carbon_analysis.carbon_budget_kg} kg CO₂
+                          </span>
+                        </div>
+                        <p className={`text-sm font-bold mb-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                          {itinerary.carbon_analysis.headline}
+                        </p>
+                        <p className={`text-[11px] font-mono mb-3 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                          Formula: {itinerary.carbon_analysis.formula}
+                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                          {[
+                            { label: 'Train', kg: itinerary.carbon_analysis.emissions_kg?.train, best: true },
+                            { label: 'Bus', kg: itinerary.carbon_analysis.emissions_kg?.bus },
+                            { label: 'Car', kg: itinerary.carbon_analysis.emissions_kg?.car },
+                            { label: 'Flight', kg: itinerary.carbon_analysis.emissions_kg?.flight },
+                          ].map((m) => (
+                            <div
+                              key={m.label}
+                              className={`p-2 rounded-lg border ${
+                                m.best
+                                  ? 'border-emerald-500/40 bg-emerald-500/10'
+                                  : isDark ? 'border-white/5 bg-white/[0.02]' : 'border-slate-200 bg-white'
+                              }`}
+                            >
+                              <p className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{m.label}</p>
+                              <p className={`font-bold ${m.best ? 'text-emerald-400' : isDark ? 'text-white' : 'text-slate-900'}`}>
+                                {m.kg} kg CO₂
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     {/* Highlights */}
                     {itinerary.highlights && (
                       <div className="flex flex-wrap gap-2 mb-4">
@@ -485,7 +532,10 @@ export default function PlanTrip() {
                       </div>
                     )}
 
-                    {/* ☀️ Live Weather & Packing Assistant */}
+                    {/* Clustered Day Route Map */}
+                  <ItineraryRouteMap itinerary={itinerary} isDark={isDark} />
+
+                  {/* ☀️ Live Weather & Packing Assistant */}
                     <div className="mt-4">
                       <WeatherWidget
                         destination={itinerary.destination || destination}
