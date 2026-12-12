@@ -25,9 +25,9 @@ from services.places_service import fetch_verified_places, enrich_itinerary_with
 # ── Gemini Setup ──────────────────────────────────────────────────────────────
 
 GEMINI_MODELS = [
-    "gemini-3.8-flash",
-    "gemini-3.6-flash",
     "gemini-flash-latest",
+    "gemini-3.8-flash",
+    "gemini-2.5-flash",
 ]
 
 GEMINI_AVAILABLE = bool(GEMINI_API_KEY and GEMINI_API_KEY != "YOUR_GEMINI_API_KEY_HERE")
@@ -92,9 +92,8 @@ RULES:
 
 # ── Prompt Template ───────────────────────────────────────────────────────────
 
-ITINERARY_PROMPT = """Create a VERY DETAILED {duration}-day travel itinerary for {destination}, India.
-
-IMPORTANT: You MUST mention SPECIFIC REAL place names, temple names, restaurant names, market names, and dish names that actually exist in {destination}. Do NOT use generic descriptions.
+ITINERARY_PROMPT = """Create a concise, practical {duration}-day travel itinerary for {destination}, India.
+Use real places, restaurants, and markets in {destination}. Keep lists compact (3 famous_places, 2 famous_food, 2 shopping, 2 activities per day).
 
 TRAVELER PREFERENCES:
 - Budget: ₹{budget}
@@ -227,9 +226,9 @@ async def _try_gemini(prompt: str) -> dict | None:
                     "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
                     "contents": [{"parts": [{"text": prompt}]}],
                     "generationConfig": {
-                        "temperature": 0.7,
+                        "temperature": 0.6,
                         "topP": 0.9,
-                        "maxOutputTokens": 6144,
+                        "maxOutputTokens": 3200,
                         "responseMimeType": "application/json",
                     },
                 }
@@ -240,12 +239,12 @@ async def _try_gemini(prompt: str) -> dict | None:
                         "x-goog-api-key": GEMINI_API_KEY,
                     },
                     json=payload,
-                    timeout=20,
+                    timeout=26,
                 )
                 resp.raise_for_status()
                 return resp.json()
 
-            data = await asyncio.wait_for(asyncio.to_thread(_call_model), timeout=22)
+            data = await asyncio.wait_for(asyncio.to_thread(_call_model), timeout=28)
             candidates = data.get("candidates") or []
             if not candidates:
                 LAST_GEMINI_STATUS = f"{model_name}: empty candidates"

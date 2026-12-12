@@ -78,49 +78,60 @@ def fetch_verified_places(destination: str, limit: int = 18) -> dict:
         return {"coords": coords, "places": []}
 
     query = f"""
-    [out:json][timeout:5];
+    [out:json][timeout:8];
     (
-      node["tourism"~"attraction|viewpoint|museum|artwork"](around:8000,{lat},{lon});
-      node["historic"](around:8000,{lat},{lon});
-      node["natural"~"waterfall|peak|beach"](around:10000,{lat},{lon});
-      node["amenity"~"place_of_worship|restaurant|cafe"](around:5000,{lat},{lon});
+      nwr["tourism"~"attraction|viewpoint|museum|artwork"](around:10000,{lat},{lon});
+      nwr["historic"](around:10000,{lat},{lon});
+      nwr["natural"~"waterfall|peak|beach"](around:12000,{lat},{lon});
+      node["amenity"~"place_of_worship|restaurant|cafe"](around:6000,{lat},{lon});
     );
-    out body {limit * 2};
+    out center {limit * 2};
     """
 
     places = []
     seen = set()
-    try:
-        resp = requests.post(
-            "https://overpass-api.de/api/interpreter",
-            data={"data": query},
-            headers={"User-Agent": "SmartTripPlanner/4.0"},
-            timeout=5,
-        )
-        elements = resp.json().get("elements", [])
-        for el in elements:
-            tags = el.get("tags") or {}
-            name = (tags.get("name:en") or tags.get("name") or "").strip()
-            if not name or name.lower() in seen:
-                continue
-            seen.add(name.lower())
-            cat = (
-                tags.get("tourism")
-                or tags.get("historic")
-                or tags.get("natural")
-                or tags.get("amenity")
-                or "landmark"
-            ).replace("_", " ").title()
-            places.append({
-                "name": name,
-                "category": cat,
-                "lat": round(float(el["lat"]), 5),
-                "lon": round(float(el["lon"]), 5),
-            })
-            if len(places) >= limit:
+    overpass_endpoints = [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+    ]
+    for endpoint in overpass_endpoints:
+        try:
+            resp = requests.post(
+                endpoint,
+                data={"data": query},
+                headers={"User-Agent": "SmartTripPlanner/4.0"},
+                timeout=8,
+            )
+            elements = resp.json().get("elements", [])
+            for el in elements:
+                tags = el.get("tags") or {}
+                name = (tags.get("name:en") or tags.get("name") or "").strip()
+                if not name or name.lower() in seen:
+                    continue
+                elat = el.get("lat") or (el.get("center") or {}).get("lat")
+                elon = el.get("lon") or (el.get("center") or {}).get("lon")
+                if elat is None or elon is None:
+                    continue
+                seen.add(name.lower())
+                cat = (
+                    tags.get("tourism")
+                    or tags.get("historic")
+                    or tags.get("natural")
+                    or tags.get("amenity")
+                    or "landmark"
+                ).replace("_", " ").title()
+                places.append({
+                    "name": name,
+                    "category": cat,
+                    "lat": round(float(elat), 5),
+                    "lon": round(float(elon), 5),
+                })
+                if len(places) >= limit:
+                    break
+            if places:
                 break
-    except Exception as e:
-        print(f"[Places] Overpass lookup skipped for {destination}: {e}")
+        except Exception as e:
+            print(f"[Places] Overpass lookup ({endpoint}) skipped for {destination}: {e}")
 
     return {"coords": coords, "places": places}
 
