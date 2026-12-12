@@ -9,12 +9,18 @@ Strategy Chain:
 """
 
 import asyncio
+import hashlib
 import json
 import os
-import re
 import random
+import re
+import time
 import urllib.request
+from typing import Any
+from pydantic import BaseModel, Field
 from config import GEMINI_API_KEY, IS_PRODUCTION
+from services.eco_calculator import calculate_carbon_and_eco_score
+from services.places_service import fetch_verified_places, enrich_itinerary_with_routes
 
 # ── Gemini Setup ──────────────────────────────────────────────────────────────
 
@@ -25,6 +31,48 @@ GEMINI_MODELS = [
 ]
 
 GEMINI_AVAILABLE = bool(GEMINI_API_KEY and GEMINI_API_KEY != "YOUR_GEMINI_API_KEY_HERE")
+LAST_GEMINI_STATUS = "not_tested"
+
+# ── In-Memory Hash Cache (saves Gemini quota & speeds repeat queries) ─────────
+ITINERARY_CACHE: dict[str, tuple[float, dict]] = {}
+CACHE_TTL_SECONDS = 3600
+
+
+class ItineraryActivitySchema(BaseModel):
+    time: str = "Morning"
+    activity: str = ""
+    location: str = ""
+    cost: str = "Free"
+
+
+class ItineraryDaySchema(BaseModel):
+    day: int
+    title: str = "Explore Destination"
+    activities: list[ItineraryActivitySchema] = Field(default_factory=list)
+    meals: dict[str, Any] = Field(default_factory=dict)
+    accommodation: str = ""
+    eco_tip: str = ""
+    daily_cost: str = ""
+
+
+class ItineraryPayloadSchema(BaseModel):
+    """Pydantic guard ensuring AI JSON conforms to what the React UI renders."""
+    destination: str
+    duration: str
+    budget_summary: dict[str, Any] = Field(default_factory=dict)
+    eco_score: int = 85
+    highlights: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+    famous_places: list[dict[str, Any]] = Field(default_factory=list)
+    famous_food: list[dict[str, Any]] = Field(default_factory=list)
+    shopping: list[dict[str, Any]] = Field(default_factory=list)
+    local_tips: list[str] = Field(default_factory=list)
+    daily_plan: list[ItineraryDaySchema] = Field(default_factory=list)
+    packing_tips: list[str] = Field(default_factory=list)
+    sustainability_tips: list[str] = Field(default_factory=list)
+    best_time_to_visit: str = "October–March"
+    latitude: float | None = None
+    longitude: float | None = None
 
 # ── System Prompt ─────────────────────────────────────────────────────────────
 
@@ -133,54 +181,94 @@ async def _try_gemini(prompt: str) -> dict | None:
     if not GEMINI_AVAILABLE:
         return None
 
+def _discover_flash_models(api_key: str) -> list[str]:
+    """Query v1beta/models once to discover available Flash model IDs for this key."""
+    try:
+        import requests
+        resp = requests.get(
+            "https://generativelanguage.googleapis.com/v1beta/models",
+            headers={"x-goog-api-key": api_key},
+            timeout=5,
+        )
+        if resp.status_code != 200:
+            return []
+        models = resp.json().get("models", [])
+        discovered = []
+        for m in models:
+            name = (m.get("name") or "").replace("models/", "")
+            methods = m.get("supportedGenerationMethods") or []
+            if "generateContent" in methods and "flash" in name.lower():
+                discovered.append(name)
+        return discovered[:4]
+    except Exception:
+        return []
+
+
+async def _try_gemini(prompt: str) -> dict | None:
+    """Try active Gemini models via REST API with Pydantic validation and strict timeout."""
+    global LAST_GEMINI_STATUS
+    if not GEMINI_AVAILABLE:
+        LAST_GEMINI_STATUS = "not_configured"
+        return None
+
     import requests
 
-    for model_name in GEMINI_MODELS:
-        for attempt in range(2):
-            try:
-                def _call_model():
-                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-                    payload = {
-                        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {
-                            "temperature": 0.7,
-                            "topP": 0.9,
-                            "maxOutputTokens": 8192,
-                            "responseMimeType": "application/json",
-                        },
-                    }
-                    resp = requests.post(
-                        url,
-                        headers={
-                            "Content-Type": "application/json",
-                            "x-goog-api-key": GEMINI_API_KEY,
-                        },
-                        json=payload,
-                        timeout=15,
-                    )
-                    if resp.status_code in (429, 503) and attempt == 0:
-                        raise RuntimeError(f"Transient {resp.status_code}")
-                    resp.raise_for_status()
-                    return resp.json()
+    models_to_try = list(GEMINI_MODELS)
+    attempted_discovery = False
 
-                data = await asyncio.wait_for(asyncio.to_thread(_call_model), timeout=18)
-                candidates = data.get("candidates") or []
-                if not candidates:
-                    break
-                parts = candidates[0].get("content", {}).get("parts") or []
-                response_text = "".join(p.get("text", "") for p in parts).strip()
-                result = _parse_json(response_text)
-                if result:
-                    result["_ai_provider"] = f"Google Gemini ({model_name})"
-                    return result
-                break
-            except Exception as e:
-                if "Transient " in str(e) and attempt == 0:
-                    await asyncio.sleep(1.5)
-                    continue
-                print(f"[AI Fallback] Gemini {model_name} failed: {e}")
-                break
+    idx = 0
+    while idx < len(models_to_try):
+        model_name = models_to_try[idx]
+        idx += 1
+        try:
+            def _call_model():
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                payload = {
+                    "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {
+                        "temperature": 0.7,
+                        "topP": 0.9,
+                        "maxOutputTokens": 6144,
+                        "responseMimeType": "application/json",
+                    },
+                }
+                resp = requests.post(
+                    url,
+                    headers={
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": GEMINI_API_KEY,
+                    },
+                    json=payload,
+                    timeout=20,
+                )
+                resp.raise_for_status()
+                return resp.json()
+
+            data = await asyncio.wait_for(asyncio.to_thread(_call_model), timeout=22)
+            candidates = data.get("candidates") or []
+            if not candidates:
+                LAST_GEMINI_STATUS = f"{model_name}: empty candidates"
+                continue
+            parts = candidates[0].get("content", {}).get("parts") or []
+            response_text = "".join(p.get("text", "") for p in parts).strip()
+            parsed = _parse_json(response_text)
+            if parsed:
+                validated = ItineraryPayloadSchema(**parsed).model_dump()
+                validated["_ai_provider"] = f"Google Gemini ({model_name})"
+                LAST_GEMINI_STATUS = f"ok ({model_name})"
+                return validated
+            LAST_GEMINI_STATUS = f"{model_name}: invalid JSON"
+        except Exception as e:
+            err_str = str(e)
+            LAST_GEMINI_STATUS = f"{model_name}: {type(e).__name__}"
+            if "404" in err_str and not attempted_discovery:
+                attempted_discovery = True
+                discovered = await asyncio.to_thread(_discover_flash_models, GEMINI_API_KEY)
+                for dm in discovered:
+                    if dm not in models_to_try:
+                        models_to_try.append(dm)
+            print(f"[AI Fallback] Gemini {model_name} failed: {e}")
 
     return None
 
@@ -588,13 +676,11 @@ def _generate_template_itinerary(destination: str, duration: int, budget: int, t
             "daily_cost": f"₹{daily_budget:,}",
         })
 
-    eco_score = random.randint(78, 92) if eco_focus else random.randint(55, 72)
-
     return {
         "destination": destination,
         "duration": f"{duration} days",
         "budget_summary": budget_summary,
-        "eco_score": eco_score,
+        "eco_score": 85 if eco_focus else 65,
         "highlights": data["highlights"],
         "tags": data["tags"],
         "daily_plan": daily_plan,
@@ -639,6 +725,43 @@ def _parse_json(text: str) -> dict | None:
 
 # ── Main Entry Point ─────────────────────────────────────────────────────────
 
+def _build_cache_key(
+    destination: str,
+    duration: int,
+    budget: int,
+    travel_style: str,
+    eco_focus: bool,
+    preferences: str,
+) -> str:
+    payload = json.dumps(
+        {
+            "d": (destination or "").strip().lower(),
+            "dur": int(duration),
+            "b": int(budget),
+            "s": (travel_style or "").strip().lower(),
+            "e": bool(eco_focus),
+            "p": (preferences or "").strip().lower(),
+        },
+        sort_keys=True,
+    )
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def _finalize_itinerary(
+    result: dict,
+    destination: str,
+    duration: int,
+    travel_style: str,
+    eco_focus: bool,
+    geo_data: dict,
+) -> dict:
+    """Attach verified code-computed CO2/eco_score and Overpass route coordinates."""
+    carbon = calculate_carbon_and_eco_score(destination, duration, travel_style, eco_focus)
+    result["eco_score"] = carbon["eco_score"]
+    result["carbon_analysis"] = carbon
+    return enrich_itinerary_with_routes(result, geo_data)
+
+
 async def generate_itinerary(
     destination: str,
     duration: int,
@@ -648,18 +771,32 @@ async def generate_itinerary(
     preferences: str = "",
 ) -> dict:
     """
-    Generate a sustainable travel itinerary using multi-model AI fallback.
-
-    Tries in order:
-      1. Google Gemini (multiple models)
-      2. Hugging Face free inference
-      3. Smart template engine (always succeeds)
-
-    Returns:
-        dict: Structured itinerary JSON.
+    Generate a sustainable travel itinerary grounded in OpenStreetMap Overpass places,
+    with SHA-256 request caching, Pydantic schema validation, and deterministic CO2/eco scoring.
     """
-    extra = f"- Additional Preferences: {preferences}" if preferences else ""
-    eco_text = "High — prioritize eco-friendly transport, stays, and activities" if eco_focus else "Standard"
+    cache_key = _build_cache_key(destination, duration, budget, travel_style, eco_focus, preferences)
+    cached_entry = ITINERARY_CACHE.get(cache_key)
+    if cached_entry and (time.time() - cached_entry[0]) < CACHE_TTL_SECONDS:
+        cached_copy = json.loads(json.dumps(cached_entry[1]))
+        cached_copy["cached"] = True
+        return cached_copy
+
+    # Ground in real OpenStreetMap POIs via Overpass
+    geo_data = await asyncio.to_thread(fetch_verified_places, destination)
+    verified_places = geo_data.get("places") or []
+    places_block = ""
+    if verified_places:
+        place_lines = ", ".join(f"{p['name']} ({p['category']})" for p in verified_places[:12])
+        places_block = (
+            f"\n- VERIFIED REAL PLACES IN {destination} (use & arrange these real OpenStreetMap spots into daily clusters): "
+            f"{place_lines}"
+        )
+
+    pref_lines = [f"- Additional Preferences: {preferences}"] if preferences else []
+    if places_block:
+        pref_lines.append(places_block)
+    extra = "\n".join(pref_lines)
+    eco_text = "High — prioritize eco-friendly transport (trains/buses), homestays, and activities" if eco_focus else "Standard"
 
     prompt = ITINERARY_PROMPT.format(
         destination=destination,
@@ -670,29 +807,35 @@ async def generate_itinerary(
         extra_preferences=extra,
     )
 
+    result = None
+
     # Strategy 1: Gemini
     print(f"[AI] Trying Gemini models for {destination}...")
     result = await _try_gemini(prompt)
     if result:
         print(f"[AI] [OK] Success with {result.get('_ai_provider', 'Gemini')}")
-        return result
 
-    # Strategy 2: Ollama Local AI
-    print("[AI] Gemini unavailable or rate-limited. Checking Ollama Local AI (http://localhost:11434)...")
-    result = await _try_ollama(prompt)
-    if result:
-        print(f"[AI] [OK] Success with {result.get('_ai_provider', 'Ollama')}")
-        return result
+    # Strategy 2: Ollama Local AI (dev only)
+    if not result:
+        result = await _try_ollama(prompt)
+        if result:
+            print(f"[AI] [OK] Success with {result.get('_ai_provider', 'Ollama')}")
 
-    # Strategy 3: Hugging Face
-    print("[AI] Ollama unavailable, trying Hugging Face...")
-    result = await _try_huggingface(prompt)
-    if result:
-        print(f"[AI] [OK] Success with {result.get('_ai_provider', 'HuggingFace')}")
-        return result
+    # Strategy 3: Hugging Face (only when HF_TOKEN set)
+    if not result:
+        result = await _try_huggingface(prompt)
+        if result:
+            print(f"[AI] [OK] Success with {result.get('_ai_provider', 'HuggingFace')}")
 
-    # Strategy 4: Template engine (always works)
-    print("[AI] Using smart template engine (offline fallback)...")
-    result = _generate_template_itinerary(destination, duration, budget, travel_style, eco_focus)
-    print(f"[AI] [OK] Template itinerary generated for {destination}")
-    return result
+    # Strategy 4: Template engine (offline fallback)
+    if not result:
+        print("[AI] Using smart template engine (offline fallback)...")
+        result = _generate_template_itinerary(destination, duration, budget, travel_style, eco_focus)
+
+    finalized = _finalize_itinerary(result, destination, duration, travel_style, eco_focus, geo_data)
+    finalized["cached"] = False
+
+    if len(ITINERARY_CACHE) >= 100:
+        ITINERARY_CACHE.clear()
+    ITINERARY_CACHE[cache_key] = (time.time(), json.loads(json.dumps(finalized)))
+    return finalized
