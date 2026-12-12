@@ -73,30 +73,18 @@ export default function BookingModal({ isOpen, trip, onClose, onBookingSuccess }
   const appliedDiscount = couponApplied ? Math.min(discountAmount, totalPrice) : 0;
   const finalPrice = Math.max(0, totalPrice - appliedDiscount);
 
-  const handleApplyCoupon = (e) => {
+  const handleApplyCoupon = async (e) => {
     e.preventDefault();
     const code = coupon.trim().toUpperCase();
-    if (code === 'SMARTTRIP10' || code === 'WELCOME10') {
-      setDiscountAmount(Math.round(totalPrice * 0.1));
-      setDiscountLabel('10% OFF APPLIED');
+    if (!code) return;
+    try {
+      const res = await apiPost('/trips/validate-promo', { code, total_price: totalPrice }, false);
+      setDiscountAmount(res.discount_amount);
+      setDiscountLabel(res.label);
       setCouponApplied(true);
-      toast.success('🎉 Coupon Applied! 10% Discount added.');
-    } else if (code === 'FIRSTTRIP') {
-      if (totalPrice < 10000) {
-        toast.error('FIRSTTRIP is valid on trips of ₹10,000 or more.');
-        return;
-      }
-      setDiscountAmount(1500);
-      setDiscountLabel('₹1,500 OFF APPLIED');
-      setCouponApplied(true);
-      toast.success('🎉 FIRSTTRIP Applied! ₹1,500 Discount added.');
-    } else if (code === 'MONSOON20') {
-      setDiscountAmount(Math.round(totalPrice * 0.2));
-      setDiscountLabel('20% OFF APPLIED');
-      setCouponApplied(true);
-      toast.success('🎉 MONSOON20 Applied! 20% Discount added.');
-    } else {
-      toast.error('Invalid code. Try SMARTTRIP10, FIRSTTRIP, or MONSOON20');
+      toast.success(`🎉 ${code} Applied! ${res.label}`);
+    } catch (err) {
+      toast.error(err.message || 'Invalid promo code.');
     }
   };
 
