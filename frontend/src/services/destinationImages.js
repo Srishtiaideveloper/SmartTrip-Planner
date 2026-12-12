@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 
 /**
  * Destination Images Service — Real & Genuine Photos.
- * Provides high-resolution destination photos dynamically from Wikipedia Commons and Unsplash Source API.
+ * Provides high-resolution destination photos dynamically from Wikipedia / Wikimedia Commons and curated CDN assets.
  */
 
 // In-memory cache to store fetched image lists per destination
@@ -66,11 +66,18 @@ const CURATED_DESTINATIONS = {
   ],
 };
 
+const FALLBACK_INDIA_GALLERY = [
+  'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=1000&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1548013146-72479768bada?w=1000&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1506461883276-594a12b11cf3?w=1000&auto=format&fit=crop&q=80',
+];
+
 /**
- * Generate real Unsplash search URLs specifically tailored for any typed destination name.
+ * Return curated photos for known destinations or an immediate verified CDN fallback
+ * while Wikipedia / Wikimedia Commons photos load asynchronously.
  */
 function getDestinationSpecificPhotos(destination) {
-  if (!destination) return [];
+  if (!destination) return FALLBACK_INDIA_GALLERY;
   const clean = destination.trim().toLowerCase();
 
   // 1. Check curated dictionary first
@@ -80,13 +87,8 @@ function getDestinationSpecificPhotos(destination) {
     }
   }
 
-  // 2. Generate destination-specific Unsplash Source image streams using exact query keywords
-  const tag = encodeURIComponent(clean);
-  return [
-    `https://source.unsplash.com/800x600/?${tag},landmark,india`,
-    `https://source.unsplash.com/800x600/?${tag},tourism,travel`,
-    `https://source.unsplash.com/800x600/?${tag},city,temple`,
-  ];
+  // 2. Reliable curated India fallback while Wikipedia/Wikimedia resolves async
+  return FALLBACK_INDIA_GALLERY;
 }
 
 /**
