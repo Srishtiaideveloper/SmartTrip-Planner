@@ -189,3 +189,43 @@ def test_server_side_promo_validation():
     with pytest.raises(HTTPException) as exc_bad:
         validate_promo_code(PromoValidationRequest(code="FAKE99", total_price=15000))
     assert exc_bad.value.status_code == 400
+
+
+def test_google_oauth_endpoint_invalid_and_mocked_token():
+    from models.user import GoogleLoginRequest
+    from routes.auth_routes import google_login
+
+    class _DummyQuery:
+        def __init__(self, user=None):
+            self._user = user
+        def filter(self, *a, **k):
+            return self
+        def first(self):
+            return self._user
+
+    class _DummyDB:
+        def __init__(self):
+            self.added = []
+        def query(self, *a, **k):
+            return _DummyQuery(None)
+        def add(self, obj):
+            self.added.append(obj)
+        def commit(self):
+            pass
+        def refresh(self, obj):
+            pass
+
+    # Invalid Google token must fail cleanly with HTTP 400
+    with patch("google.oauth2.id_token.verify_oauth2_token", side_effect=ValueError("bad token")):
+        with pytest.raises(HTTPException) as exc_google:
+            google_login(GoogleLoginRequest(credential="bad-token"), db=_DummyDB())
+        assert exc_google.value.status_code == 400
+
+    # Valid Google token payload creates user and returns bearer JWT
+    db = _DummyDB()
+    with patch("google.oauth2.id_token.verify_oauth2_token", return_value={"email": "srishti.test@example.com", "name": "Srishti"}):
+        tok = google_login(GoogleLoginRequest(credential="valid-google-token"), db=db)
+        assert tok.token_type == "bearer"
+        assert tok.user.email == "srishti.test@example.com"
+        assert tok.user.name == "Srishti"
+        assert len(db.added) == 1
