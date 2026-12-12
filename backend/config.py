@@ -14,6 +14,7 @@ IS_PRODUCTION = bool(
     os.getenv("RENDER") or os.getenv("ENVIRONMENT", "").lower() == "production"
 )
 SEED_DEMO_DATA = os.getenv("SEED_DEMO_DATA", "false").lower() == "true"
+REQUIRE_PERSISTENT_DB = os.getenv("REQUIRE_PERSISTENT_DB", "false").lower() == "true"
 
 # ── JWT Settings ──────────────────────────────────────────────────────────────
 _raw_secret = os.getenv("SECRET_KEY", "").strip()

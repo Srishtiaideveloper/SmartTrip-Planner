@@ -15,13 +15,13 @@ from fastapi.exceptions import RequestValidationError
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from config import FRONTEND_ORIGIN
+from config import FRONTEND_ORIGIN, IS_PRODUCTION
 from routes import auth_routes, trip_routes, dashboard_routes, ai_routes
 from database import connection as db_conn
 from database.connection import SessionLocal
 from data.store import create_tables, seed_database
 from middleware import limiter
-from services.ai_service import GEMINI_MODELS, GEMINI_AVAILABLE
+from services import ai_service
 
 
 # ── App Initialization ────────────────────────────────────────────────────────
@@ -158,9 +158,11 @@ def health_check():
         "persistent_storage": db_conn.IS_PERSISTENT_DB,
         "ai": {
             "provider": "Google Gemini",
-            "model": GEMINI_MODELS[0],
-            "fallback_models": GEMINI_MODELS[1:],
-            "gemini_configured": GEMINI_AVAILABLE,
+            "model": ai_service.GEMINI_MODELS[0],
+            "fallback_models": ai_service.GEMINI_MODELS[1:],
+            "gemini_configured": ai_service.GEMINI_AVAILABLE,
+            "last_status": ai_service.LAST_GEMINI_STATUS,
+            "cache_entries": len(ai_service.ITINERARY_CACHE),
             "feature": "Sustainable itinerary generation",
         },
         "security": {
@@ -174,6 +176,10 @@ def health_check():
             "PostgreSQL is unreachable; running on temporary SQLite storage. "
             "Data will reset on server restart."
         )
+        if db_conn.DB_CONNECTION_ERROR:
+            health["database_error"] = db_conn.DB_CONNECTION_ERROR
+        if IS_PRODUCTION:
+            return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content=health)
     return health
 
 
