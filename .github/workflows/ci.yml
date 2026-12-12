@@ -23,9 +23,9 @@ jobs:
           pip install -r requirements.txt pytest
       - name: Run pytest suite
         env:
-          DATABASE_URL: sqlite:///:memory:
+          DATABASE_URL: 'sqlite:///:memory:'
           DISABLE_EXTERNAL_GEO: 'true'
-          SECRET_KEY: ci-test-secret-key-at-least-32-chars-long
+          SECRET_KEY: 'ci-test-secret-key-at-least-32-chars-long'
         run: pytest -v tests/
 
   frontend-build:
