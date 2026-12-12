@@ -15,9 +15,9 @@
 
 ## 📸 Screenshots
 
-| Home Page |  -
-|:---------:|:---------------:|
-| ![Home Page](docs/ss_homepage.png) |
+| Home Page | Eco Destinations |
+|:---------:|:----------------:|
+| ![Home Page](docs/ss_homepage.png) | ![Destinations](docs/ss_destinations.png) |
 
 | Login & Authentication | API Documentation (Swagger) |
 |:----------------------:|:---------------------------:|
@@ -47,13 +47,14 @@
 
 ### 🗺️ Real-Time Integrations
 - **Live Weather** — Current temperature + 5-day forecast with automated packing suggestions (Open-Meteo API)
-- **Interactive Maps** — Leaflet/OpenStreetMap with Overpass API spatial queries for nearby facilities
+- **Interactive Maps** — Leaflet/OpenStreetMap with clustered daily route polylines, Haversine stop-to-stop distances/travel times, and Overpass API spatial queries for nearby facilities
+- **Real Verified Carbon Calculator** — Deterministic CO₂ comparison across Flight, Car, Bus, and Train with visible passenger-km formula and carbon budget
 - **Nearby Places Finder** — Search restaurants, hospitals, ATMs, fuel stations with 1-click Google Maps navigation
 - **Dynamic Photos** — Destination-specific images from Wikimedia Commons / Wikipedia API and curated India landmarks
 
 ### 💳 Booking & Payment
-- **Multi-Step Checkout** — UPI/GPay, Credit/Debit Cards, Net Banking payment options
-- **Promo Codes** — Working discount codes (`SMARTTRIP10`, `WELCOME10`) for 10% off
+- **Multi-Step Demo Checkout** — Simulated UPI/GPay, Credit/Debit Cards, Net Banking payment options (clearly marked as demo)
+- **Server-Validated Promo Codes** — `SMARTTRIP10` (10% off), `WELCOME10` (10% off), `FIRSTTRIP` (₹1,500 off orders ≥ ₹10,000), and `MONSOON20` (20% off) via `POST /api/trips/validate-promo`
 - **Booking Receipts** — Instant receipt generation with booking reference, traveler details, and payment summary
 
 ### 📱 UI/UX
@@ -71,7 +72,7 @@
 |-------|-----------|---------|
 | **Frontend** | React 18, Vite, Tailwind CSS | Single Page Application, responsive UI |
 | **Backend** | Python 3.11, FastAPI, Uvicorn | Async REST APIs, auth, rate limiting |
-| **AI Engine** | Google Gemini API (`gemini-3.8-flash` / `gemini-3.6-flash` / `gemini-flash-latest`) | Structured itinerary generation |
+| **AI Engine** | Google Gemini API (`gemini-flash-latest` / `gemini-3.8-flash` / `gemini-2.5-flash` + v1beta discovery) | Structured itinerary generation |
 | **Database** | PostgreSQL (Supabase) / SQLite fallback | Relational persistence for users, trips, activity logs |
 | **Maps & GIS** | Leaflet, OpenStreetMap, Overpass API | Geocoding, spatial queries, interactive map rendering |
 | **Weather** | Open-Meteo API | Real-time forecasts (no API key needed) |
@@ -143,9 +144,13 @@ SmartTrip-Planner/
 │   ├── auth/                          # Authentication utilities
 │   │   └── utils.py                  # JWT creation/verification, bcrypt, Google OAuth
 │   ├── services/                      # Business logic
-│   │   └── ai_service.py            # Multi-tier AI itinerary generation (661 lines)
+│   │   ├── ai_service.py            # Multi-tier AI itinerary generation + hash cache
+│   │   ├── eco_calculator.py        # Deterministic CO₂ & eco-score formulas
+│   │   └── places_service.py        # OpenStreetMap Overpass & Haversine route builder
+│   ├── tests/
+│   │   └── test_smarttrip.py        # Automated pytest suite (6 unit tests)
 │   ├── data/
-│   │   └── store.py                  # Database seeding (demo data)
+│   │   └── store.py                 # Startup migrations & optional seeding
 │   ├── middleware/
 │   │   └── __init__.py               # SlowAPI rate limiter config
 │   ├── server.py                      # FastAPI app entry point
@@ -245,16 +250,18 @@ App available at `http://localhost:5173`
 | 2 | `POST` | `/api/auth/register` | No | Register new user account |
 | 3 | `POST` | `/api/auth/login` | No | Login with email/password → JWT token |
 | 4 | `POST` | `/api/auth/google` | No | Google OAuth login with ID token |
-| 5 | `GET` | `/api/auth/me` | Yes | Get current authenticated user profile |
-| 6 | `GET` | `/api/trips` | Yes | List all trips for current user |
-| 7 | `GET` | `/api/trips/{id}` | Yes | Get single trip by ID |
-| 8 | `POST` | `/api/trips` | Yes | Create a new trip |
-| 9 | `PUT` | `/api/trips/{id}` | Yes | Update an existing trip |
-| 10 | `DELETE` | `/api/trips/{id}` | Yes | Delete a trip |
-| 11 | `GET` | `/api/trips/search?q=` | Yes | Search trips by keyword |
-| 12 | `POST` | `/api/ai/generate-itinerary` | Yes | Generate AI-powered itinerary |
-| 13 | `GET` | `/api/dashboard/stats` | Yes | Dashboard statistics (trips, eco-score, CO₂) |
-| 14 | `GET` | `/api/dashboard/activity` | Yes | Monthly activity & sustainability chart data |
+| 5 | `POST` | `/api/auth/logout` | Yes | Confirm authenticated logout |
+| 6 | `GET` | `/api/auth/me` | Yes | Get current authenticated user profile |
+| 7 | `GET` | `/api/trips` | Yes | List all trips for current user |
+| 8 | `GET` | `/api/trips/{id}` | Yes | Get single trip by ID |
+| 9 | `POST` | `/api/trips` | Yes | Create a new trip |
+| 10 | `PUT` | `/api/trips/{id}` | Yes | Update an existing trip (including `notes`) |
+| 11 | `DELETE` | `/api/trips/{id}` | Yes | Delete a trip |
+| 12 | `GET` | `/api/trips/search?q=` | Yes | Search trips by keyword |
+| 13 | `POST` | `/api/trips/validate-promo` | No | Server-side promo code validation |
+| 14 | `POST` | `/api/ai/generate-itinerary` | Yes | Generate grounded AI itinerary + carbon analysis |
+| 15 | `GET` | `/api/dashboard/stats` | Yes | Dashboard statistics (trips, eco-score, CO₂) |
+| 16 | `GET` | `/api/dashboard/activity` | Yes | Monthly activity & sustainability chart data |
 
 ### Example: Generate AI Itinerary
 
@@ -320,7 +327,7 @@ The AI engine uses a cascading fallback strategy so users receive an itinerary e
 User Request
     ↓
 ┌─────────────────────────────────┐
-│  Tier 1: Google Gemini AI       │  ← Primary (gemini-3.8-flash → gemini-3.6-flash → gemini-flash-latest)
+│  Tier 1: Google Gemini AI       │  ← Primary (gemini-flash-latest → gemini-3.8-flash → gemini-2.5-flash + v1beta discovery)
 │  (3 active models tried)        │
 └───────────┬─────────────────────┘
             ↓ (Quota/API error)
@@ -383,7 +390,7 @@ Each tier generates structured JSON with: day-wise itinerary, famous places, foo
 | **Recharts** | Dashboard analytics visualizations |
 | **Leaflet & OpenStreetMap** | Interactive map rendering & geocoding |
 | **Open-Meteo** | Free weather forecast API |
-| **Unsplash** | Destination photography |
+| **Wikimedia / Curated CDN** | Destination photography & landmark galleries |
 | **Lucide Icons** | UI iconography |
 | **TBI-GEU Internship** | Industry internship program guidance |
 
