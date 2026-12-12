@@ -3,29 +3,14 @@ Database connection setup for PostgreSQL via Supabase.
 Uses SQLAlchemy 2.0 with psycopg2 driver.
 """
 
-import re
-
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
-from config import DATABASE_URL
+from config import DATABASE_URL, IS_PRODUCTION, REQUIRE_PERSISTENT_DB
 
 DB_BACKEND = "Unknown"
 IS_PERSISTENT_DB = False
 DB_CONNECTION_ERROR = None
-
-
-def _safe_db_error(error):
-    """Return useful connection diagnostics without exposing credentials."""
-    message = str(getattr(error, "orig", error))
-    # Defensive redaction in case a driver includes a credential-bearing URL.
-    message = re.sub(
-        r"(postgres(?:ql)?(?:\+psycopg2)?://[^:\s/@]+:)[^@\s]+(@)",
-        r"\1[REDACTED]\2",
-        message,
-        flags=re.IGNORECASE,
-    )
-    return message[:500]
 
 
 def get_engine():
@@ -42,21 +27,14 @@ def get_engine():
         IS_PERSISTENT_DB = False
         return create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 
-    # requirements.txt installs psycopg2, so name that driver explicitly
-    url = DATABASE_URL
-    for prefix in ("postgresql://", "postgres://"):
-        if url.startswith(prefix):
-            url = "postgresql+psycopg2://" + url[len(prefix):]
-
     try:
         pg_engine = create_engine(
-            url,
+            DATABASE_URL,
             pool_pre_ping=True,
             pool_size=5,
             max_overflow=10,
             echo=False,
-            # Supabase database connections should use TLS.
-            connect_args={"connect_timeout": 10, "sslmode": "require"},
+            connect_args={"connect_timeout": 3}
         )
         with pg_engine.connect() as conn:
             conn.execute(text("SELECT 1"))
@@ -69,9 +47,13 @@ def get_engine():
         DB_BACKEND = "SQLite (ephemeral fallback)"
         IS_PERSISTENT_DB = False
         DB_CONNECTION_ERROR = type(e).__name__
+        if REQUIRE_PERSISTENT_DB:
+            raise RuntimeError(
+                f"PostgreSQL connection failed ({type(e).__name__}) and REQUIRE_PERSISTENT_DB=true"
+            ) from e
+        severity = "[CRITICAL]" if IS_PRODUCTION else "[!]"
         print(
-            f"[!] PostgreSQL connection failed ({type(e).__name__}): "
-            f"{_safe_db_error(e)}. "
+            f"{severity} PostgreSQL connection failed ({type(e).__name__}). "
             "Falling back to temporary SQLite database — data will reset on container restart."
         )
         try:
