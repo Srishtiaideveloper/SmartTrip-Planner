@@ -17,11 +17,11 @@
 
 | Home Page |  -
 |:---------:|:---------------:|
-| ![Home Page](ss_homepage.png) |
+| ![Home Page](docs/ss_homepage.png) |
 
 | Login & Authentication | API Documentation (Swagger) |
 |:----------------------:|:---------------------------:|
-| ![Login](ss_login.png) | ![API Docs](ss_api_docs.png) |
+| ![Login](docs/ss_login.png) | ![API Docs](docs/ss_api_docs.png) |
 
 ---
 
@@ -49,7 +49,7 @@
 - **Live Weather** — Current temperature + 5-day forecast with automated packing suggestions (Open-Meteo API)
 - **Interactive Maps** — Leaflet/OpenStreetMap with Overpass API spatial queries for nearby facilities
 - **Nearby Places Finder** — Search restaurants, hospitals, ATMs, fuel stations with 1-click Google Maps navigation
-- **Dynamic Photos** — Destination-specific images from Unsplash and Wikipedia Commons
+- **Dynamic Photos** — Destination-specific images from Wikimedia Commons / Wikipedia API and curated India landmarks
 
 ### 💳 Booking & Payment
 - **Multi-Step Checkout** — UPI/GPay, Credit/Debit Cards, Net Banking payment options
@@ -75,7 +75,7 @@
 | **Database** | PostgreSQL (Supabase) / SQLite fallback | Relational persistence for users, trips, activity logs |
 | **Maps & GIS** | Leaflet, OpenStreetMap, Overpass API | Geocoding, spatial queries, interactive map rendering |
 | **Weather** | Open-Meteo API | Real-time forecasts (no API key needed) |
-| **Media** | Unsplash Source, Wikipedia Commons | Dynamic destination-specific photos |
+| **Media** | Wikimedia Commons / Wikipedia API | Dynamic destination-specific photos |
 | **Auth** | JWT (python-jose), bcrypt, Google OAuth 2.0 | Secure token-based authentication |
 | **Charts** | Recharts | Dashboard analytics & sustainability visualizations |
 | **Deployment** | Vercel (Frontend), Render (Backend) | Production cloud hosting with CI/CD |
