@@ -7,6 +7,7 @@ import uuid
 from typing import Optional, List
 
 from fastapi import APIRouter, HTTPException, Depends, status, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from models.trip import TripCreate, TripUpdate, TripResponse
@@ -15,6 +16,52 @@ from database.connection import get_db
 from database.models import TripDB
 
 router = APIRouter(prefix="/api/trips", tags=["Trips"])
+
+
+class PromoValidationRequest(BaseModel):
+    code: str = Field(..., min_length=2, max_length=40)
+    total_price: int = Field(..., ge=0)
+
+
+PROMO_RULES = {
+    "SMARTTRIP10": {"type": "percent", "value": 10, "min_total": 0, "label": "10% OFF APPLIED"},
+    "WELCOME10": {"type": "percent", "value": 10, "min_total": 0, "label": "10% OFF APPLIED"},
+    "FIRSTTRIP": {"type": "flat", "value": 1500, "min_total": 10000, "label": "₹1,500 OFF APPLIED"},
+    "MONSOON20": {"type": "percent", "value": 20, "min_total": 0, "label": "20% OFF APPLIED"},
+}
+
+
+@router.post(
+    "/validate-promo",
+    status_code=status.HTTP_200_OK,
+    summary="Validate a booking promo code server-side",
+)
+def validate_promo_code(payload: PromoValidationRequest):
+    """Validate offer code and return calculated discount amount."""
+    code = payload.code.strip().upper()
+    rule = PROMO_RULES.get(code)
+    if not rule:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid promo code. Try SMARTTRIP10, FIRSTTRIP, or MONSOON20",
+        )
+    if payload.total_price < rule["min_total"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{code} is valid on trips of ₹{rule['min_total']:,} or more.",
+        )
+    discount_amount = (
+        round(payload.total_price * rule["value"] / 100)
+        if rule["type"] == "percent"
+        else min(rule["value"], payload.total_price)
+    )
+    return {
+        "valid": True,
+        "code": code,
+        "discount_amount": discount_amount,
+        "label": rule["label"],
+        "final_price": max(0, payload.total_price - discount_amount),
+    }
 
 
 # ── GET /api/trips/search ────────────────────────────────────────────────────
